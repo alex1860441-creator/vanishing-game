@@ -1,0 +1,16 @@
+VANISHING GAME
+
+Extract the entire archive into a folder and open index.html in a current
+desktop browser with WebGL enabled. Keep the folders next to index.html.
+The game runs offline.
+
+Move with A/D or the arrow keys in side view. Use WASD or the arrow keys
+in the two isometric chapters. Hold either Shift to run, press Space to
+jump in side view, and press E to interact. Esc pauses and resumes.
+
+Continue dream resumes from the start of the latest saved chapter when
+browser storage is available. Keep using the same browser and folder.
+New dream starts over. The first checkpoint is at the mosaic.
+
+Fan game inspired by The Birthday Massacre. The source videos and music
+are not included.
