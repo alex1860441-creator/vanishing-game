@@ -11,7 +11,7 @@ const $=s=>document.querySelector(s);
 const images={},held=new Set(),particles=[];
 const heroMotion=BlueHeroMotion.create();
 let rescue=BlueRescue.create(),world='room',doorOpen=false,doorOpenedAt=-1;
-let toysCleared=0,toyThrowAt=-1,toysThrown=[],winterSceneAt=-1;
+let toysCleared=0,toyThrowAt=-1,toysThrown=[],winterSceneAt=-1,chairHintShown=false;
 const MOSAIC_START=LENGTH,NEVERMIND_START=MOSAIC_START+BlueMosaic.length;
 const CLASSROOM_START=NEVERMIND_START+BlueNevermind.length,CLOCK_START=CLASSROOM_START+BlueClassroom.length;
 const LOCKERS_START=CLASSROOM_START+1475;
@@ -222,10 +222,10 @@ const keyElevation=k=>{
 };
 const shadows=[{x:2400,min:2320,max:2530,v:25}];
 const npcs=[
- {x:1550,kind:'npc-standing-1',line:'Jump beneath the chair.',launchedAt:-1},
- {x:1970,kind:'npc-standing-2',line:'Jump beneath the chair.',launchedAt:-1},
- {x:2460,kind:'npc-standing-3',line:'Jump beneath the chair.',launchedAt:-1},
- {x:3000,kind:'npc-standing-4',line:'Jump beneath the chair. I have the door key.',launchedAt:-1}
+ {x:1550,kind:'npc-standing-1',launchedAt:-1},
+ {x:1970,kind:'npc-standing-2',launchedAt:-1},
+ {x:2460,kind:'npc-standing-3',launchedAt:-1},
+ {x:3000,kind:'npc-standing-4',launchedAt:-1}
 ];
 const layeredAssets=['painting','painting-before','door-doll-closeup','mosaic-heart-whole','mosaic-heart-broken','mosaic-girl','mosaic-boy','mosaic-rabbit-a','mosaic-rabbit-b','mosaic-lightning-clean','mosaic-blank-window','hero-clock-run24','hero-clock-jump8',
  'cake-table','red-outfit','class-uniform','winter-dress','cave-dress','painted-staircase-v2','doll-profile-walk','mirror-creature','hero-clock-walk24',
@@ -280,8 +280,13 @@ function updateSceneFraming(){
  const crop=W-visibleWidth;
  if(crop<1)return;
  const x=player.x+player.w/2-camera;
- const focus=(x-visibleWidth*(player.face<0?.59:.41))/crop;
+ const focus=(x-visibleWidth/2)/crop;
  canvas.style.setProperty('--scene-focus',`${(100*Math.max(0,Math.min(1,focus))).toFixed(1)}%`);
+}
+function chairObjective(){
+ const jump=touchLayout.matches?'tap Jump':'press Space';
+ const raised=npcs.filter(chair=>chair.launchedAt>=0).length;
+ return `Stand under a floating chair and ${jump}. Raise all four to reveal the key (${raised}/${npcs.length}).`;
 }
 function nearWinterMirror(){
  const center=player.x-WINTER_START+player.w/2;
@@ -306,7 +311,7 @@ function currentObjective(){
  if(!rescue.knife)return rescue.candleLit?'Approach the cake table and blow out the candle.':'Take the knife from the cake table.';
  if(toysCleared<TOY_ACTIONS)return `Clear the toy pile with five throws (${toysCleared}/${TOY_ACTIONS}).`;
  if(!rescue.done)return 'Climb onto a platform and cut the hanging doll’s rope.';
- if(!keys[0].active)return `Jump beneath the floating chairs (${npcs.filter(n=>n.launchedAt>=0).length}/${npcs.length}).`;
+ if(!keys[0].active)return chairObjective();
  if(!keys[0].got)return 'Take the floating key from the open chest.';
  return 'Open the door at the end of the room.';
 }
@@ -350,7 +355,7 @@ function beginDream(){
  BlueMosaic.resetRabbit();
  BlueSuperstition.reset();BlueClassroom.reset();
  scissorVision=0;hatchTime=0;hatchX=0;lighterCollected=false;lighterCollectedAt=-1;lighterOutAt=-1;coyote=0;
- toysCleared=0;toyThrowAt=-1;toysThrown=[];winterSceneAt=-1;BlueWinter.reset();
+ toysCleared=0;toyThrowAt=-1;toysThrown=[];winterSceneAt=-1;chairHintShown=false;BlueWinter.reset();
  shadows[0].x=2400;shadows[0].v=25;
  player={x:34,y:145-HERO_H,vx:0,vy:0,w:HERO_W,h:HERO_H,grounded:true,face:1};camera=0;particles.length=0;mode='arrival';arrivalTime=0;held.clear();jumpBuffer=0;acc=0;
  $('#intro').hidden=true;$('#win').hidden=true;$('#pause').hidden=true;$('#hud').hidden=false;$('.chapter').hidden=false;$('#room-tag').hidden=false;$('#tool-status').hidden=false;$('#key-count').parentElement.hidden=false;$('#pause-btn').hidden=false;$('#pause-btn').textContent='Ⅱ';updateHud();canvas.focus();toast('Blow out the candle and take the knife from the table.');tone(220,.7)
@@ -395,7 +400,8 @@ function interact(){if(mode!=='playing')return;
   toyThrowAt=time;mode='toy-clear';player.vx=0;player.face=1;held.clear();return;
  }
  if(BlueRescue.interact(rescue,player,camera,toast)){if(rescue.state==='cutting'){mode='rescue';held.clear();player.vx=0;tone(430,.15,'triangle')}return}
- const npc=npcs.find(n=>Math.abs(player.x+player.w/2-n.x)<68);if(npc){toast(npc.line);return}
+ const chair=npcs.find(n=>n.launchedAt<0&&Math.abs(player.x+player.w/2-n.x)<68);
+ if(chair){toast(chairObjective());return}
  if(Math.abs(player.x+player.w/2-DOOR_CENTER)<90){
   if(count()!==keys.length){toast('The door needs the room key.');return}
   if(!doorOpen){doorOpen=true;doorOpenedAt=time;hatchTime=0;hatchX=Math.max(DOOR_X-96,Math.min(DOOR_X+55,player.x+player.w/2));player.vx=0;mode='hatch';held.clear();tone(220,.6);toast('The key turned. Dolls behind the door open a hatch.')}
@@ -483,6 +489,10 @@ function step(dt){
   if(event==='hint')toast('Stand still on the pale floor mark to part the rabbit tiles.');
   if(event==='opened'){toast('The tiles part. Cross before they close.');tone(440,.34,'sine',.03)}
   if(event==='cleared')toast('The rabbit remembers your path.');
+ }
+ if(world==='room'&&rescue.done&&!touchLayout.matches&&!chairHintShown&&toastTimer<=0&&
+    npcs.some(n=>n.launchedAt<0&&Math.abs(player.x+player.w/2-n.x)<110)){
+  chairHintShown=true;toast(chairObjective());
  }
  if(world==='room'&&!player.grounded&&player.vy<0&&player.y<175){
   for(let i=0;i<npcs.length;i++){
