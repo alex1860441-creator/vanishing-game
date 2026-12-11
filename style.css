@@ -97,6 +97,9 @@ body.mosaic-active .touch-controls,body.mosaic-active footer .controls,body.walk
   .primary { min-height: 44px; padding: 10px 14px; }
   .primary span, .keyboard-instruction { display: none; }
   .touch-instruction { display: block; }
+  #touch-symbols { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 0; margin: 12px 0 0; list-style: none; }
+  #touch-symbols li { display: flex; gap: 5px; align-items: center; font-size: 12px; }
+  #touch-symbols .action-icon { width: 18px; height: 18px; }
   #start-btn { margin-top: 0; }
   #hud { padding: 9px 12px; }
   #tool-status { top: 12px; left: auto; right: 62px; }

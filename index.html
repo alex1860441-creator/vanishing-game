@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Vanishing Game</title><meta name="description" content="A painterly platform game inspired by The Birthday Massacre. A girl, forgotten toys, and a door into another dream."><link rel="stylesheet" href="style.css?v=19"><link rel="stylesheet" href="touch-gesture.css?v=1"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Vanishing Game</title><meta name="description" content="A painterly platform game inspired by The Birthday Massacre. A girl, forgotten toys, and a door into another dream."><link rel="stylesheet" href="style.css?v=20"><link rel="stylesheet" href="touch-gesture.css?v=2"></head>
 <body>
 <main id="game-shell">
  <header><a class="wordmark" href="index.html" aria-label="Vanishing Game home">VANISHING GAME<span>A LITTLE NIGHTMARE</span></a><div class="chapter"><i></i><span id="chapter">ROOM OF FORGOTTEN TOYS</span></div><nav aria-label="Game menu"><button id="teleport-btn" aria-label="Teleport to a location">Teleport</button><button id="assets-btn" aria-label="View assets">Assets <span>↗</span></button><button id="sound-btn" aria-pressed="false">Sound off</button><button id="help-btn" class="menu-icon" aria-label="Help">?</button><button id="pause-btn" class="menu-icon" aria-label="Pause" hidden>Ⅱ</button></nav></header>
@@ -18,7 +18,7 @@
   <div class="touch-controls">
    <div class="move-pad" data-move-pad aria-hidden="true"><i></i><span>Move</span></div>
    <div class="touch-actions">
-    <button data-key="ShiftLeft">Run</button><button data-key="Space">Jump</button><button data-key="KeyE" aria-label="Interact">Act</button>
+    <button data-key="ShiftLeft" class="touch-action" data-icon="run" aria-label="Run" title="Run"><span class="action-icon" aria-hidden="true"></span></button><button data-key="Space" class="touch-action" data-icon="jump" aria-label="Jump" title="Jump"><span class="action-icon" aria-hidden="true"></span></button><button data-key="KeyE" class="touch-action" data-icon="act" aria-label="Interact" title="Interact"><span class="action-icon" aria-hidden="true"></span></button>
    </div>
   </div>
  </section>
@@ -34,6 +34,11 @@
  <h3>How to play</h3>
  <p id="help-objective"></p>
  <p class="touch-instruction">Drag to move. Drag farther to sprint. Tap Act when an object is within reach.</p>
+ <ul id="touch-symbols" class="touch-instruction" aria-label="Action symbols">
+  <li data-icon="run"><span class="action-icon" aria-hidden="true"></span>Run</li>
+  <li data-icon="jump"><span class="action-icon" aria-hidden="true"></span>Jump</li>
+  <li data-icon="act"><span class="action-icon" aria-hidden="true"></span>Interact</li>
+ </ul>
  <p class="keyboard-instruction">Use the arrows or WASD to move, Shift to run, Space to jump, and E to interact.</p>
 </dialog>
 <dialog id="asset-dialog"><div class="dialog-head"><div><h2>Game assets</h2></div><button id="close-assets" aria-label="Close">✕</button></div><div id="asset-grid"></div></dialog>
