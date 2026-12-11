@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Vanishing Game</title><meta name="description" content="A painterly platform game inspired by The Birthday Massacre. A girl, forgotten toys, and a door into another dream."><link rel="stylesheet" href="style.css?v=16"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Vanishing Game</title><meta name="description" content="A painterly platform game inspired by The Birthday Massacre. A girl, forgotten toys, and a door into another dream."><link rel="stylesheet" href="style.css?v=19"><link rel="stylesheet" href="touch-gesture.css?v=1"></head>
 <body>
 <main id="game-shell">
  <header><a class="wordmark" href="index.html" aria-label="Vanishing Game home">VANISHING GAME<span>A LITTLE NIGHTMARE</span></a><div class="chapter"><i></i><span id="chapter">ROOM OF FORGOTTEN TOYS</span></div><nav aria-label="Game menu"><button id="teleport-btn" aria-label="Teleport to a location">Teleport</button><button id="assets-btn" aria-label="View assets">Assets <span>↗</span></button><button id="sound-btn" aria-pressed="false">Sound off</button><button id="help-btn" class="menu-icon" aria-label="Help">?</button><button id="pause-btn" class="menu-icon" aria-label="Pause" hidden>Ⅱ</button></nav></header>
+ <button id="settings-btn" aria-label="Settings" title="Settings">⚙</button>
  <div id="viewport"><canvas id="game" width="1280" height="720" tabindex="0" aria-label="Platform game. Move with A, D or arrows. Jump with Space. Find the key and open the door."></canvas>
  <iframe id="mosaic3d-frame" title="The Mosaic 3D" allow="fullscreen" hidden></iframe><iframe id="walking3d-frame" title="Walking with Strangers 3D" allow="fullscreen" hidden></iframe><iframe id="lockers-frame" title="Black Apples in the Locker Hall" allow="fullscreen" hidden></iframe><div id="mosaic-transition" aria-hidden="true" hidden></div>
  <div class="vignette"></div><div class="grain"></div>
@@ -15,9 +16,7 @@
  <section id="touch-deck" aria-label="Touch controls" hidden>
   <div id="touch-hint" role="status"></div>
   <div class="touch-controls">
-   <div class="touch-movement">
-    <button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button>
-   </div>
+   <div class="move-pad" data-move-pad aria-hidden="true"><i></i><span>Move</span></div>
    <div class="touch-actions">
     <button data-key="ShiftLeft">Run</button><button data-key="Space">Jump</button><button data-key="KeyE" aria-label="Interact">Act</button>
    </div>
@@ -26,15 +25,22 @@
  <footer><div class="controls"><span><kbd>A</kbd><kbd>D</kbd> walk</span><span><kbd>SPACE</kbd> jump</span><span><kbd>SHIFT</kbd> run</span><span><kbd>E</kbd> interact</span></div><span class="footer-note">FOLLOW THE LIGHT <i>✧</i></span></footer>
 </main>
 <dialog id="help-dialog" aria-labelledby="help-heading">
- <div class="dialog-head"><h2 id="help-heading">How to play</h2><button id="close-help" aria-label="Close help">✕</button></div>
+ <div class="dialog-head"><h2 id="help-heading">Settings</h2><button id="close-help" aria-label="Close settings">✕</button></div>
+ <div class="settings-options">
+  <button id="settings-sound" class="text-btn" aria-pressed="false">Sound off</button>
+  <button id="fullscreen-btn" class="text-btn" hidden>Enter fullscreen</button>
+  <button id="settings-teleport" class="text-btn">Teleport</button>
+ </div>
+ <h3>How to play</h3>
  <p id="help-objective"></p>
- <p class="touch-instruction">Hold an arrow to move. Hold Run at the same time to sprint. Tap Act when an object is within reach.</p>
+ <p class="touch-instruction">Drag to move. Drag farther to sprint. Tap Act when an object is within reach.</p>
  <p class="keyboard-instruction">Use the arrows or WASD to move, Shift to run, Space to jump, and E to interact.</p>
- <button id="fullscreen-btn" class="text-btn" hidden>Enter fullscreen</button>
 </dialog>
 <dialog id="asset-dialog"><div class="dialog-head"><div><h2>Game assets</h2></div><button id="close-assets" aria-label="Close">✕</button></div><div id="asset-grid"></div></dialog>
 <dialog id="teleport-dialog"><div class="dialog-head"><div><small>TEST NAVIGATION</small><h2>Teleport</h2></div><button id="close-teleport" aria-label="Close teleport menu">✕</button></div><div id="teleport-grid"></div></dialog>
-<script src="hero-motion.js?v=34"></script><script src="rescue-scene.js?v=45"></script><script src="mosaic-layout.js?v=19"></script><script src="mosaic-hole-cells.js?v=1"></script><script src="mosaic-scene.js?v=54"></script><script src="nevermind-scene.js?v=6"></script><script src="classroom-scene.js?v=51"></script><script src="clock-scene.js?v=27"></script><script src="winter-scene.js?v=24"></script><script src="cave-scene.js?v=25"></script><script src="beyond-scene.js?v=35"></script><script src="superstition-scene.js?v=7"></script><script src="under-your-spell-scene.js?v=2"></script><script src="telegram.js?v=1"></script><script src="game.js?v=73"></script></body></html>
+<script src="hero-motion.js?v=34"></script><script src="rescue-scene.js?v=46"></script><script src="mosaic-layout.js?v=19"></script><script src="mosaic-hole-cells.js?v=1"></script><script src="mosaic-scene.js?v=54"></script><script src="nevermind-scene.js?v=6"></script><script src="classroom-scene.js?v=51"></script><script src="clock-scene.js?v=27"></script><script src="winter-scene.js?v=24"></script><script src="cave-scene.js?v=25"></script><script src="beyond-scene.js?v=35"></script><script src="superstition-scene.js?v=7"></script><script src="under-your-spell-scene.js?v=2"></script><script src="telegram.js?v=1"></script><script src="touch-gesture.js?v=1"></script><script src="game.js?v=76"></script></body></html>
+
+
 
 
 

@@ -17,8 +17,8 @@ globalThis.BlueRescue=(()=>{
  }
  function tableInteract(q,p,time,toast,burst){
   if(Math.abs(p.x+p.w/2-TABLE_X)>72||!p.grounded||q.knife)return false;
-  if(q.candleLit){q.candleLit=false;q.candleBlowAt=time;toast('The candle is out. A knife lies on the cloth. Press E again.');return true}
-  q.knife=true;toast('Knife taken. Approach the hanging doll and press E.');burst(TABLE_X+35,251);return true;
+  if(q.candleLit){q.candleLit=false;q.candleBlowAt=time;toast('The candle is out. Take the knife from the table.');return true}
+  q.knife=true;toast('Knife taken. Clear the toys on your way to the hanging doll.');burst(TABLE_X+35,251);return true;
  }
  function interact(q,p,camera,toast){
   if(q.state!=='hanging'||Math.abs(p.x+p.w/2-X)>82)return false;

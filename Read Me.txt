@@ -1,12 +1,19 @@
 VANISHING GAME
 
 Extract the entire archive into a folder and open index.html in a current
-desktop browser with WebGL enabled. Keep the folders next to index.html.
+browser with WebGL enabled. Keep the folders next to index.html.
 The game runs offline.
 
 Move with A/D or the arrow keys in side view. Use WASD or the arrow keys
 in the two isometric chapters. Hold either Shift to run, press Space to
 jump in side view, and press E to interact. Esc pauses and resumes.
+
+On a phone, drag the Move pad or the scene to move. Drag farther to sprint.
+Use Jump and Act as needed. In the locker hall, swipe left or right to
+switch lanes and up to jump. Tap the gear to pause and open settings or help.
+
+Telegram Mini App URL:
+https://alex1860441-creator.github.io/vanishing-game/
 
 Continue dream resumes from the start of the latest saved chapter when
 browser storage is available. Keep using the same browser and folder.

@@ -326,6 +326,7 @@ function nearbyAction(){
 function updateTouchDeck(){
  const visible=touchLayout.matches&&['playing','toy-clear','rescue','winter-reach'].includes(mode);
  touchDeck.hidden=!visible;
+ if(mode!=='playing')roomStick.reset();
  if(!visible)return;
  const action=mode==='playing' ? nearbyAction() : '';
  const label=action ? `Act · ${action}` : currentObjective();
@@ -439,8 +440,10 @@ function step(dt){
  }
  if(mode!=='playing')return;
  jumpBuffer=Math.max(0,jumpBuffer-dt);coyote=Math.max(0,coyote-dt);
- const direction=Number(held.has('ArrowRight')||held.has('KeyD'))-Number(held.has('ArrowLeft')||held.has('KeyA'));
- const targetSpeed=direction*((held.has('ShiftLeft')||held.has('ShiftRight'))?245:SPEED);
+ const keyboardDirection=Number(held.has('ArrowRight')||held.has('KeyD'))-Number(held.has('ArrowLeft')||held.has('KeyA'));
+ const direction=roomStick.axis.x||keyboardDirection;
+ const sprint=Math.abs(roomStick.axis.x)>.94||held.has('ShiftLeft')||held.has('ShiftRight');
+ const targetSpeed=direction*(sprint?245:SPEED);
  const change=(direction?1100:1500)*dt;
  player.vx+=Math.max(-change,Math.min(change,targetSpeed-player.vx));
  if(Math.abs(player.vx)>8)player.face=Math.sign(player.vx);
@@ -450,7 +453,7 @@ function step(dt){
  const wasGrounded=player.grounded,previousY=player.y,previousX=player.x;player.x+=player.vx*dt;player.x=Math.max(0,Math.min(currentLength()-player.w,player.x));if(!doorOpen)player.x=Math.min(player.x,DOOR_X+50-player.w);
  if(world==='room'&&toysCleared<TOY_ACTIONS&&player.x>TOY_EDGE-player.w){
   player.x=TOY_EDGE-player.w;player.vx=0;
-  if(toastTimer<=0)toast(`E — clear the toys (${toysCleared} / ${TOY_ACTIONS})`);
+  if(toastTimer<=0&&!touchLayout.matches)toast(`E — clear the toys (${toysCleared} / ${TOY_ACTIONS})`);
  }
  if(previousX>=NEVERMIND_START&&player.x<NEVERMIND_START){player.x=NEVERMIND_START;player.vx=0}
  if(previousX>=CLASSROOM_START&&player.x<CLASSROOM_START){player.x=CLASSROOM_START;player.vx=0}
@@ -502,10 +505,10 @@ function step(dt){
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=90*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
  camera+=(Math.max(0,Math.min(world==='room'?LENGTH-W:currentLength()-W,player.x-225))-camera)*Math.min(1,dt*5);
  $('#room-tag').textContent=`ONE CONTINUOUS LEVEL · ${Math.round(player.x/LENGTH*100)}%`;
- if(world==='room'&&Math.abs(player.x-DOOR_CENTER)<100&&count()===keys.length&&!doorOpen&&toastTimer<=0)toast('E — open door');
- if(world==='room'&&rescue.state==='hanging'&&rescue.knife&&Math.abs(player.x-rescue.x)<75&&toastTimer<=0)toast('E — cut rope');
- if(world==='winter'&&!lighterCollected&&toastTimer<=0&&nearWinterMirror())toast('E — look into the mirror');
- if(world==='classroom'&&toastTimer<=0&&BlueClassroom.canHelp(player.x-CLASSROOM_START))toast('E — help her stand');
+ if(!touchLayout.matches&&toastTimer<=0){
+  const action=nearbyAction();
+  if(action)toast(`E — ${action}`);
+ }
 }
 function wallpaper(){
  rect(0,0,W,H,'#14263e');
@@ -1034,6 +1037,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{held.delete(e.code);if(['Space','ArrowUp','KeyW'].includes(e.code)&&player.vy<-150)player.vy=-150});
 function clearTouchInput(){
  held.clear();
+ roomStick.reset();
  for(const button of touchDeck.querySelectorAll('[data-active]'))button.removeAttribute('data-active');
 }
 function backgroundGame(){
@@ -1046,28 +1050,43 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)backgroundG
 window.addEventListener('resize',clearTouchInput);
 $('#start-btn').onclick=start;$('#continue-btn').onclick=continueDream;
 $('#again-btn').onclick=start;$('#restart-btn').onclick=start;$('#pause-btn').onclick=pause;$('#resume-btn').onclick=pause;
-$('#sound-btn').onclick=()=>{sound=!sound;$('#sound-btn').textContent=sound?'Sound on':'Sound off';$('#sound-btn').setAttribute('aria-pressed',String(sound));if(sound)tone(330,.5)};
+const soundButtons=[$('#sound-btn'),$('#settings-sound')];
+for(const button of soundButtons)button.onclick=()=>{
+ sound=!sound;
+ for(const control of soundButtons){
+  control.textContent=sound?'Sound on':'Sound off';
+  control.setAttribute('aria-pressed',String(sound));
+ }
+ if(sound)tone(330,.5);
+};
 let resumeAfterHelp=false;
-$('#help-btn').onclick=()=>{
+$('#settings-btn').onclick=$('#help-btn').onclick=()=>{
  const previousMode=mode;
  $('#help-objective').textContent=currentObjective();
  const chapter=mode==='paused' ? pauseReturn : mode;
  $('.touch-instruction').textContent=chapter==='lockers'
-  ? 'Tap an arrow to switch lanes. Tap Jump to clear a case.'
+  ? 'Swipe left or right to switch lanes. Swipe up or tap Jump to clear a case.'
   : activeFrame(chapter)
-   ? 'Hold an arrow to move. Hold Run at the same time to sprint. Tap Act when a prompt appears.'
-   : 'Hold an arrow to move. Hold Run at the same time to sprint. Tap Jump to jump and Act to use a nearby object.';
+   ? 'Drag your finger to move. Drag farther to sprint. Tap Act when a prompt appears.'
+   : 'Drag your finger to move left or right. Drag farther to sprint. Use Jump and Act when needed.';
  if(mode!=='paused')pause();
  resumeAfterHelp=previousMode!=='paused'&&mode==='paused';
  helpDialog.showModal();
 };
 $('#close-help').onclick=()=>helpDialog.close();
+$('#settings-teleport').onclick=()=>{
+ helpDialog.close();teleportDialog.showModal();
+};
 helpDialog.addEventListener('close',()=>{
  if(resumeAfterHelp&&mode==='paused')pause();
  resumeAfterHelp=false;
 });
 let resumeAfterAssets=false;
 $('#assets-btn').onclick=()=>{
+ const grid=$('#asset-grid');
+ if(!grid.hasChildNodes())grid.innerHTML=assetInfo.map(([id,name,caption])=>
+  `<div class="asset-card"><img src="assets/${imageName(id)}.png?v=56" alt="${name}"><span>${name}</span><small>${caption}</small>${id==='girl-idle'?'<a class="hero-link" href="hero.html" target="_blank">View larger</a>':''}</div>`
+ ).join('');
  resumeAfterAssets=mode!=='paused';
  if(resumeAfterAssets)pause();
  $('#asset-dialog').showModal();
@@ -1096,7 +1115,8 @@ const assetInfo=[
  ['winter-dress','Lilac dress','Winter forest'],['mirror-creature','Mirror creature','In the Dark'],
  ['hero-bride-idle8','Bride','Beyond · idle'],['beyond-procession','Procession','Beyond · forest']
 ];
-$('#asset-grid').innerHTML=assetInfo.map(([id,name,caption])=>`<div class="asset-card"><img src="assets/${imageName(id)}.png?v=35" alt="${name}"><span>${name}</span><small>${caption}</small>${id==='girl-idle'?'<a class="hero-link" href="hero.html" target="_blank">View larger</a>':''}</div>`).join('');
+const movePad=touchDeck.querySelector('[data-move-pad]');
+const roomStick=window.VanishingGesture.stick([canvas,movePad],movePad,()=>touchLayout.matches&&mode==='playing',true);
 for(const button of touchDeck.querySelectorAll('[data-key]')){
  const key=button.dataset.key;
  const press=()=>{

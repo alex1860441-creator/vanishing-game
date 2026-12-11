@@ -1,0 +1,36 @@
+@media (pointer: coarse), (max-width: 760px) {
+  .move-pad {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 70px;
+    height: 70px;
+    border: 1px solid var(--control-line, #8295aa);
+    border-radius: 50%;
+    background: var(--control-fill, #172a44ee);
+    color: var(--control-ink, #e3e6ed);
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .move-pad i {
+    width: 33px;
+    height: 33px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: #af9cc359;
+    pointer-events: none;
+  }
+  .move-pad span {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font: 700 10px Arial, sans-serif;
+    pointer-events: none;
+  }
+  .move-pad[data-active] span { opacity: 0; }
+  .move-pad[data-active] i { background: #ad83bfaa; }
+  #game { touch-action: none; }
+}
