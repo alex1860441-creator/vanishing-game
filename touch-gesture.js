@@ -1,5 +1,5 @@
 (() => {
-  function bind(surfaces, {enabled, start, change, end}) {
+  function bind(surfaces, {enabled, origin, start, change, end}) {
     let anchor = null;
     let surface = null;
     function reset() {
@@ -14,10 +14,12 @@
       area.addEventListener('pointerdown', event => {
         if (anchor || event.button !== 0 || !enabled()) return;
         event.preventDefault();
-        anchor = {id: event.pointerId, x: event.clientX, y: event.clientY};
+        const point = origin?.(area, event) ?? {x: event.clientX, y: event.clientY};
+        anchor = {id: event.pointerId, x: point.x, y: point.y};
         surface = area;
         area.setPointerCapture(event.pointerId);
         start?.();
+        change(event.clientX-anchor.x, event.clientY-anchor.y);
       });
       area.addEventListener('pointermove', event => {
         if (event.pointerId === anchor?.id) change(event.clientX-anchor.x, event.clientY-anchor.y);
@@ -38,16 +40,24 @@
   }
 
   function stick(surfaces, pad, enabled, horizontal = false) {
-    const axis = {x: 0, y: 0};
+    const axis = {x: 0, y: 0, sprinting: false};
     const knob = pad.firstElementChild;
-    const reset = bind(surfaces, {enabled, change(dx, dy) {
+    const deadZone = 6;
+    const rim = 34;
+    const reset = bind(surfaces, {enabled, origin(area) {
+      if (area !== pad) return;
+      const bounds = pad.getBoundingClientRect();
+      return {x: bounds.left+bounds.width/2, y: bounds.top+bounds.height/2};
+    }, change(dx, dy) {
       const y = horizontal ? 0 : dy;
       const length = Math.hypot(dx, y);
-      const power = Math.max(0, Math.min(1, (length-8)/34));
+      const power = Math.max(0, Math.min(1, (length-deadZone)/(rim-deadZone)));
       axis.x = length ? power*dx/length : 0;
       axis.y = length ? -power*y/length : 0;
+      axis.sprinting = length>=rim;
       knob.style.transform = `translate(${15*axis.x}px, ${-15*axis.y}px)`;
       pad.toggleAttribute('data-active', power>0);
+      pad.toggleAttribute('data-sprinting', axis.sprinting);
     }});
     return {axis, reset};
   }

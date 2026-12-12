@@ -7,6 +7,7 @@ const W=640,H=360,LENGTH=3600,GRAVITY=680,SPEED=145,JUMP=330;
 const DOOR_X=LENGTH-180,DOOR_CENTER=DOOR_X+56;
 const HERO_W=24,HERO_H=94,HERO_FRAME_W=64,HERO_FRAME_H=112,HERO_SCALE=1.11;
 const TOY_EDGE=861,TOY_ACTIONS=5,TOY_RELEASE=.49;
+const TOY_PILE_SCALES=[1,.83,.67];
 const $=s=>document.querySelector(s);
 const images={},held=new Set(),particles=[];
 const heroMotion=BlueHeroMotion.create();
@@ -309,8 +310,9 @@ function currentObjective(){
  };
  if(chapter!=='room')return hints[chapter]||'Follow the path to the right.';
  if(!rescue.knife)return rescue.candleLit?'Approach the cake table and blow out the candle.':'Take the knife from the cake table.';
- if(toysCleared<TOY_ACTIONS)return `Clear the toy pile with five throws (${toysCleared}/${TOY_ACTIONS}).`;
- if(!rescue.done)return 'Climb onto a platform and cut the hanging doll’s rope.';
+ if(toysCleared<TOY_ACTIONS||mode==='toy-clear')return `Clear the toy pile with five throws (${toysCleared}/${TOY_ACTIONS}).`;
+ if(!rescue.done)return player.x+player.w/2<rescue.x-82
+  ?'Walk right to the hanging doll.' : 'Stand near the hanging doll and cut its rope.';
  if(!keys[0].active)return chairObjective();
  if(!keys[0].got)return 'Take the floating key from the open chest.';
  return 'Open the door at the end of the room.';
@@ -323,7 +325,7 @@ function nearbyAction(){
  if(player.grounded&&!rescue.knife&&Math.abs(center-BlueRescue.tableX)<=72){
   return rescue.candleLit?'Blow out the candle':'Take the knife';
  }
- if(player.grounded&&toysCleared<TOY_ACTIONS&&Math.abs(center-TOY_EDGE)<84)return 'Clear the toys';
+ if(player.grounded&&toysCleared<TOY_ACTIONS&&Math.abs(center-TOY_EDGE)<84)return `Clear the toys (${toysCleared}/${TOY_ACTIONS})`;
  if(player.grounded&&rescue.knife&&rescue.state==='hanging'&&Math.abs(center-rescue.x)<=82)return 'Cut the rope';
  if(!doorOpen&&keys[0].got&&Math.abs(center-DOOR_CENTER)<90)return 'Open the door';
  return '';
@@ -447,8 +449,9 @@ function step(dt){
  if(mode!=='playing')return;
  jumpBuffer=Math.max(0,jumpBuffer-dt);coyote=Math.max(0,coyote-dt);
  const keyboardDirection=Number(held.has('ArrowRight')||held.has('KeyD'))-Number(held.has('ArrowLeft')||held.has('KeyA'));
- const direction=roomStick.axis.x||keyboardDirection;
- const sprint=Math.abs(roomStick.axis.x)>.94||held.has('ShiftLeft')||held.has('ShiftRight');
+ const {x:touchX,sprinting}=roomStick.axis;
+ const direction=(sprinting?Math.sign(touchX):touchX)||keyboardDirection;
+ const sprint=sprinting||held.has('ShiftLeft')||held.has('ShiftRight');
  const targetSpeed=direction*(sprint?245:SPEED);
  const change=(direction?1100:1500)*dt;
  player.vx+=Math.max(-change,Math.min(change,targetSpeed-player.vx));
@@ -872,9 +875,20 @@ function drawFloatingKey(){
  ctx.restore();
 }
 function drawToyPile(){
- if(toysCleared<TOY_ACTIONS){
-  const scale=[1,.83,.67,.51,.28][toysCleared],w=228*scale,h=89*scale;
-  ctx.save();ctx.globalAlpha=.92;sprite('toy-mountain',1078-w-camera,310-h,w,h);ctx.restore();
+ const front=TOY_EDGE-11-camera;
+ const scale=TOY_PILE_SCALES[toysCleared];
+ if(scale){
+  const w=228*scale,h=89*scale;
+  ctx.save();ctx.globalAlpha=.92;sprite('toy-mountain',front,310-h,w,h);ctx.restore();
+ }else if(toysCleared<TOY_ACTIONS){
+  const lastToy=TOY_ACTIONS-1;
+  for(let i=toysCleared;i<TOY_ACTIONS;i++){
+   const x=front+28+(i-toysCleared)*34;
+   const size=i===lastToy?42:36;
+   ctx.fillStyle='#0309128c';
+   ctx.beginPath();ctx.ellipse(x,308,size*.33,3,0,0,Math.PI*2);ctx.fill();
+   drawRoomToy(i,x,310-size*.41,0,size);
+  }
  }
  for(const [i,entry] of toysThrown.entries()){
   const t=Math.max(0,Math.min(.94,time-entry.started-TOY_RELEASE));
@@ -1077,8 +1091,8 @@ $('#settings-btn').onclick=$('#help-btn').onclick=()=>{
  $('.touch-instruction').textContent=chapter==='lockers'
   ? 'Swipe left or right to switch lanes. Swipe up or tap Jump to clear a case.'
   : activeFrame(chapter)
-   ? 'Drag your finger to move. Drag farther to sprint. Tap Act when a prompt appears.'
-   : 'Drag your finger to move left or right. Drag farther to sprint. Use Jump and Act when needed.';
+   ? 'Drag your finger to move. Push the joystick to the edge to sprint. Tap Act when a prompt appears.'
+   : 'Drag your finger to move left or right. Push the joystick to the edge to sprint. Use Jump and Act when needed.';
  if(mode!=='paused')pause();
  resumeAfterHelp=previousMode!=='paused'&&mode==='paused';
  helpDialog.showModal();

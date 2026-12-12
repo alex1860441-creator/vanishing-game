@@ -1,7 +1,4 @@
 @media (pointer: coarse), (max-width: 760px) {
-  [data-icon="run"] {
-    --action-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='15.8' cy='4.3' r='1.8'/%3E%3Cpath d='m6.2 10.4 3-2.7 3.4.5 3.4 3.8 3.5-.2m-7-3.6-2.3 5 3.5 2.5-.2 4.8m-3.3-7.3-2 3.5-4.5 2.2'/%3E%3C/svg%3E");
-  }
   [data-icon="jump"] {
     --action-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4m-5 5 5-5 5 5M5.5 20h13'/%3E%3C/svg%3E");
   }
@@ -72,5 +69,7 @@
   }
   .move-pad[data-active] span { opacity: 0; }
   .move-pad[data-active] i { background: #ad83bfaa; }
+  .move-pad[data-sprinting] { border-color: #ddc7fd; box-shadow: inset 0 0 13px #cda5f266; }
+  .move-pad[data-sprinting] i { background: #cba6e3c7; }
   #game { touch-action: none; }
 }

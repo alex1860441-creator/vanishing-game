@@ -153,7 +153,7 @@ body.mosaic-active .touch-controls,body.mosaic-active footer .controls,body.walk
     align-self: center;
     justify-self: stretch;
     max-width: none;
-    margin-inline: 80px calc(3 * clamp(44px, 13vw, 58px) + 18px);
+    margin-inline: 80px calc(2 * clamp(46px, 13vw, 54px) + 12px);
   }
   #intro { justify-content: center; padding: 14px 4% 14px 43%; background: linear-gradient(270deg, #071120ed 20%, #09162890 55%, transparent 85%); }
   #intro h1 { font-size: clamp(25px, 7.8vh, 42px); }
