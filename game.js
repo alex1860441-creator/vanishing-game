@@ -76,11 +76,9 @@ const mosaicFrame=$('#mosaic3d-frame'),mosaicCurtain=$('#mosaic-transition');
 const walkingFrame=$('#walking3d-frame'),lockersFrame=$('#lockers-frame');
 const clockBackdrop=$('#clock-backdrop');
 let clockBackdropReady=false;
-let clockClip='';
 window.addEventListener('message',event=>{
  if(event.source!==clockBackdrop.contentWindow||event.data?.type!=='vanishing-clock-ready')return;
  clockBackdropReady=true;
- clockClip='';
  syncClockPlayback();
 });
 function syncClockPlayback(){
@@ -100,7 +98,7 @@ function enterLockers(){
  mode='lockers';held.clear();player.vx=0;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  lockersFrame.hidden=false;document.body.classList.add('lockers-active');
- lockersFrame.src='locker-runner/index.html?embedded=1&v=2';
+ lockersFrame.src='locker-runner/index.html?embedded=1&v=3';
 }
 function exitLockers(){
  if(mode!=='lockers')return;
@@ -123,7 +121,7 @@ function enterMosaic3D(){
  mode='mosaic3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  mosaicFrame.hidden=false;document.body.classList.add('mosaic-active');
- mosaicFrame.src='mosaic-3d/index.html?embedded=1&v=2';
+ mosaicFrame.src='mosaic-3d/index.html?embedded=1&v=3';
 }
 function resetWalking3D(){
  if(walkingExitTimer!==null){clearTimeout(walkingExitTimer);walkingExitTimer=null}
@@ -134,7 +132,7 @@ function enterWalking3D(){
  mode='walking3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  walkingFrame.hidden=false;document.body.classList.add('walking-active');
- walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=4';
+ walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=5';
 }
 function exitWalking3D(){
  if(mode!=='walking3d')return;
@@ -283,7 +281,7 @@ const jpgAssets={wallpaper:'wall-reference.jpg',
  ...Object.fromEntries(['beyond-forest-day','beyond-forest-evening','winter-panorama','cave-panorama']
   .map(name=>[name,`${name}.jpg`]))};
 const svgAssets=new Set(['superstition-cover-silhouettes',...Array.from({length:5},(_,i)=>`painting-figure-${i+1}`)]);
-const versionedAsset=(file)=>`assets/${globalThis.VanishingAssetPaths?.[file]||file}?v=202612`;
+const versionedAsset=(file,version='202612')=>`assets/${globalThis.VanishingAssetPaths?.[file]||file}?v=${version}`;
 const sceneLoads=new Map(),loadedScenes=new Set(),assetLoads=new Map();
 function loadGameAsset(name,priority){
  if(!assetLoads.has(name)){
@@ -298,7 +296,7 @@ function loadGameAsset(name,priority){
  return assetLoads.get(name);
 }
 function loadGameScene(id,priority='auto'){
- if(id==='clock'&&!clockBackdrop.hasAttribute('src'))clockBackdrop.src=versionedAsset('clock-spiral.svg');
+ if(id==='clock'&&!clockBackdrop.hasAttribute('src'))clockBackdrop.src=versionedAsset('clock-spiral.svg','202612c');
  if(!sceneLoads.has(id)){
   const files=[...new Set(sceneAssets[id])];
   sceneLoads.set(id,Promise.all(files.map(name=>loadGameAsset(name,priority))).then(results=>{
@@ -382,12 +380,6 @@ function showClockBackdrop(lift){
   const px=`${value.toFixed(2)}px`;
   if(style[key]!==px)style[key]=px;
  }
- const frame=[-left,-top,viewWidth-left,viewHeight-top].map(Math.round);
- const clip=frame.join(',');
- if(clip!==clockClip){
-  clockClip=clip;
-  clockBackdrop.contentWindow.postMessage({type:'vanishing-clock-frame',frame},'*');
- }
  return true;
 }
 function chairObjective(){
@@ -404,7 +396,7 @@ function currentObjective(){
  const hints={
   mosaic3d:'Follow the compass and awaken the four icons in order. Then climb the steps to the rabbit.',
   walking3d:'Collect four rabbits to open the house. Stop near a rising shadow to read its clue.',
-  lockers:'Switch lanes to collect ten black apples. Jump over cases and watch the silver marks.',
+  lockers:'Switch lanes to collect ten black apples. Jump over cases and chairs. Follow the silver marks to the exit.',
   nevermind:'Walk through all five panels of light.',
   classroom:'Approach the seated girl and help her up, then follow the corridor.',
   clock:'Follow the passage toward the winter woods.',
@@ -1161,12 +1153,20 @@ function continueDream(){
 const teleportDialog=$('#teleport-dialog');
 const helpDialog=$('#help-dialog');
 const teleportGrid=$('#teleport-grid');
+let resumeAfterTeleport=false;
 for(const [id,label]of teleportTargets){
  const button=document.createElement('button');button.type='button';button.textContent=label;
- button.onclick=()=>{teleportDialog.close();enterChapter(id,true)};teleportGrid.append(button);
+ button.onclick=()=>{
+  resumeAfterTeleport=false;teleportDialog.close();enterChapter(id,true);
+ };
+ teleportGrid.append(button);
 }
 $('#teleport-btn').onclick=()=>teleportDialog.showModal();
 $('#close-teleport').onclick=()=>teleportDialog.close();
+teleportDialog.addEventListener('close',()=>{
+ if(resumeAfterTeleport&&mode==='paused')pause();
+ resumeAfterTeleport=false;
+});
 document.addEventListener('keydown',e=>{
  if(pendingScene||$('#asset-dialog').open||teleportDialog.open||helpDialog.open)return;
  if(e.code==='Escape'&&!e.repeat){pause();return}
@@ -1211,7 +1211,7 @@ $('#settings-btn').onclick=$('#help-btn').onclick=()=>{
  $('#help-objective').textContent=currentObjective();
  const chapter=mode==='paused' ? pauseReturn : mode;
  $('.touch-instruction').textContent=chapter==='lockers'
-  ? 'Swipe left or right to switch lanes. Swipe up or tap Jump to clear a case.'
+  ? 'Swipe left or right to switch lanes. Swipe up or tap Jump to clear chairs and cases.'
   : activeFrame(chapter)
    ? 'Drag your finger to move. Push the joystick to the edge to sprint. Tap the scene when an action appears.'
    : 'Drag to move. Push the joystick to the edge to sprint. Swipe up to jump. Tap the scene when an action appears.';
@@ -1221,6 +1221,8 @@ $('#settings-btn').onclick=$('#help-btn').onclick=()=>{
 };
 $('#close-help').onclick=()=>helpDialog.close();
 $('#settings-teleport').onclick=()=>{
+ resumeAfterTeleport=resumeAfterHelp;
+ resumeAfterHelp=false;
  helpDialog.close();teleportDialog.showModal();
 };
 helpDialog.addEventListener('close',()=>{

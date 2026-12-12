@@ -49,9 +49,10 @@ body.mosaic-active .touch-controls,body.mosaic-active footer .controls,body.walk
   min-height: 0;
   padding: var(--safe-top) max(12px, var(--safe-right)) var(--safe-bottom) max(12px, var(--safe-left));
 }
-.telegram #assets-btn, .telegram #teleport-btn, .telegram #settings-teleport { display: none; }
+.telegram #assets-btn, .telegram #teleport-btn { display: none; }
 .telegram #viewport { min-height: 0; }
 #touch-deck, .touch-instruction, #settings-btn, #settings-teleport { display: none; }
+.telegram #settings-teleport { display: inline-block; }
 .menu-icon, #close-help { min-width: 36px; min-height: 36px; }
 #help-btn { border: 1px solid #52637e; font-size: 16px; }
 #help-dialog { width: min(440px, calc(100% - 32px)); }
@@ -90,7 +91,7 @@ body.mosaic-active .touch-controls,body.mosaic-active footer .controls,body.walk
     line-height: 1;
     touch-action: manipulation;
   }
-  :root:not(.telegram) #settings-teleport { display: inline-block; }
+  #settings-teleport { display: inline-block; }
   #viewport { min-height: 0; height: auto; flex: 1 1 auto; border-inline: 0; }
   #game { object-fit: cover; object-position: var(--scene-focus, 0%) center; }
   #intro {
