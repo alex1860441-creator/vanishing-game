@@ -132,7 +132,7 @@ function enterWalking3D(){
  mode='walking3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  walkingFrame.hidden=false;document.body.classList.add('walking-active');
- walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=7';
+ walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=8';
 }
 function exitWalking3D(){
  if(mode!=='walking3d')return;
