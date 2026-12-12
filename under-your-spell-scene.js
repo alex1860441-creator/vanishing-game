@@ -1,6 +1,6 @@
 'use strict';
 globalThis.BlueUnderYourSpell=(()=>{
- const length=1650,stoneX=1340;
+ const length=1090,stoneX=815;
  const assets=['spell-forest','spell-gravestone'];
  function draw(c,images,camera,time){
   c.fillStyle='#9985b6';c.fillRect(0,0,640,360);

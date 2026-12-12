@@ -18,6 +18,8 @@ body.lockers-active .touch-controls,body.lockers-active footer .controls{visibil
 #asset-loading{position:absolute;inset:0;z-index:16;display:grid;place-items:center;background:#080e1bf0;text-align:center}
 #asset-loading p{margin:0 0 10px;color:#d4e0ed}
 .assets-loading header nav,.assets-loading #settings-btn{visibility:hidden}
+body[data-scene="classroom"] .vignette,
+body[data-scene="clock"] .vignette{background:none;box-shadow:none}
 body.mosaic-active .touch-controls,body.mosaic-active footer .controls,body.walking-active .touch-controls,body.walking-active footer .controls{visibility:hidden}
 #pause{z-index:14}
 #toast{pointer-events:none;max-width:calc(100% - 24px);white-space:normal;text-align:center}

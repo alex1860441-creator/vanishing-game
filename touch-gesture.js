@@ -39,11 +39,14 @@
     return reset;
   }
 
-  function stick(surfaces, pad, enabled, horizontal = false, jump) {
+  function stick(surfaces, pad, enabled, {horizontal = false, jump, tap} = {}) {
     const axis = {x: 0, y: 0, sprinting: false};
     const knob = pad.firstElementChild;
     const deadZone = 6;
     const rim = 34;
+    let sceneGesture = false;
+    let startedAt = 0;
+    let farthest = 0;
     let canJump = false;
     function detectJump(dx, dy) {
       if (canJump && dy<-24 && -dy>Math.abs(dx)*1.5) {
@@ -52,12 +55,22 @@
       }
     }
     const reset = bind(surfaces, {enabled, start(area) {
-      canJump = Boolean(jump) && area!==pad;
-    }, end: detectJump, origin(area) {
+      sceneGesture = area!==pad;
+      startedAt = performance.now();
+      farthest = 0;
+      canJump = Boolean(jump) && sceneGesture;
+    }, end(dx, dy) {
+      if(!enabled())return;
+      detectJump(dx, dy);
+      if(sceneGesture && Math.max(farthest,Math.hypot(dx,dy))<=8 && performance.now()-startedAt<=320){
+        tap?.();
+      }
+    }, origin(area) {
       if (area !== pad) return;
       const bounds = pad.getBoundingClientRect();
       return {x: bounds.left+bounds.width/2, y: bounds.top+bounds.height/2};
     }, change(dx, dy) {
+      farthest = Math.max(farthest,Math.hypot(dx,dy));
       detectJump(dx, dy);
       const y = horizontal ? 0 : dy;
       const length = Math.hypot(dx, y);

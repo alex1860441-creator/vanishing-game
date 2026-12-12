@@ -22,8 +22,8 @@ const SPELL_START=SUPERSTITION_START+BlueSuperstition.length,TOTAL_LENGTH=SPELL_
 const scenes=[
  {id:'room',start:0,end:MOSAIC_START},
  {id:'nevermind',start:NEVERMIND_START,end:CLASSROOM_START,render:BlueNevermind,outfit:'nevermind'},
- {id:'classroom',start:CLASSROOM_START,end:CLOCK_START,render:BlueClassroom,outfit:'class-uniform'},
- {id:'clock',start:CLOCK_START,end:WINTER_START,render:BlueClock,outfit:'clock-red-dress'},
+ {id:'classroom',start:CLASSROOM_START,end:CLOCK_START,render:BlueClassroom,outfit:'class-uniform',separateEntry:true},
+ {id:'clock',start:CLOCK_START,end:WINTER_START,render:BlueClock,outfit:'clock-red-dress',separateEntry:true},
  {id:'winter',start:WINTER_START,end:CAVE_START,render:BlueWinter,outfit:'winter-dress'},
  {id:'cave',start:CAVE_START,end:BEYOND_START,render:BlueCave,outfit:'cave-dress'},
  {id:'beyond',start:BEYOND_START,end:SUPERSTITION_START,render:BlueBeyond,outfit:'bride'},
@@ -59,6 +59,7 @@ function clearCheckpoint(){
 }
 function syncWorld(){
  const next=sceneAt(player.x).id;
+ if(document.body.dataset.scene!==next)document.body.dataset.scene=next;
  if(next===world)return;
  world=next;
  const inRoom=world==='room';
@@ -84,7 +85,7 @@ function enterLockers(){
  mode='lockers';held.clear();player.vx=0;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  lockersFrame.hidden=false;document.body.classList.add('lockers-active');
- lockersFrame.src='locker-runner/index.html?embedded=1';
+ lockersFrame.src='locker-runner/index.html?embedded=1&v=2';
 }
 function exitLockers(){
  if(mode!=='lockers')return;
@@ -107,7 +108,7 @@ function enterMosaic3D(){
  mode='mosaic3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  mosaicFrame.hidden=false;document.body.classList.add('mosaic-active');
- mosaicFrame.src='mosaic-3d/index.html?embedded=1';
+ mosaicFrame.src='mosaic-3d/index.html?embedded=1&v=2';
 }
 function resetWalking3D(){
  if(walkingExitTimer!==null){clearTimeout(walkingExitTimer);walkingExitTimer=null}
@@ -118,7 +119,7 @@ function enterWalking3D(){
  mode='walking3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  walkingFrame.hidden=false;document.body.classList.add('walking-active');
- walkingFrame.src='walking-strangers-3d/index.html?embedded=1';
+ walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=3';
 }
 function exitWalking3D(){
  if(mode!=='walking3d')return;
@@ -400,7 +401,7 @@ function updateTouchDeck(){
  if(mode!=='playing')roomStick.reset();
  if(!visible)return;
  const action=mode==='playing' ? nearbyAction() : '';
- const label=action ? `Act · ${action}` : currentObjective();
+ const label=action ? `Tap · ${action}` : currentObjective();
  if(touchHint.textContent!==label)touchHint.textContent=label;
  actButton.toggleAttribute('data-available', Boolean(action));
 }
@@ -414,6 +415,7 @@ function start(){
 }
 function beginDream(){
  pendingScene=null;loadScreen.hidden=true;document.body.classList.remove('assets-loading');
+ document.body.dataset.scene='room';
  usingTeleport=false;
  resetMosaic3D();
  resetWalking3D();walkingCompleted=false;resetLockers();lockersCompleted=false;
@@ -577,7 +579,8 @@ function step(dt){
  if(world==='room')for(const k of keys){if(!k.active||k.got||time-k.spawnAt<.65)continue;const y=keyElevation(k);if(Math.abs(player.x+player.w/2-k.x)<player.w/2+15&&y>player.y-12&&y<player.y+player.h+12){k.got=true;burst(k.x,y);updateHud();tone(660,.4);setTimeout(()=>tone(880,.5),80);toast('Key found in the chest. Open the door.')}}
  if(world==='room')for(const s of shadows){s.x+=s.v*dt;if(s.x>s.max){s.x=s.max;s.v=-Math.abs(s.v)}if(s.x<s.min){s.x=s.min;s.v=Math.abs(s.v)}if(Math.abs(player.x+player.w/2-s.x)<player.w/2+9&&player.y+player.h>299){respawn();return}}
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=90*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
- camera+=(Math.max(0,Math.min(world==='room'?LENGTH-W:currentLength()-W,player.x-225))-camera)*Math.min(1,dt*5);
+ const currentScene=sceneAt(player.x),leftLimit=currentScene.separateEntry?currentScene.start:0;
+ camera+=(Math.max(leftLimit,Math.min(world==='room'?LENGTH-W:currentLength()-W,player.x-225))-camera)*Math.min(1,dt*5);
  $('#room-tag').textContent=`ONE CONTINUOUS LEVEL · ${Math.round(player.x/LENGTH*100)}%`;
  if(!touchLayout.matches&&toastTimer<=0){
   const action=nearbyAction();
@@ -767,16 +770,19 @@ function sceneLayer(id){if(!sceneBuffers.has(id)){const c=document.createElement
 function draw(){
  updateSceneFraming();
  const screen=ctx,lift=touchLayout.matches?16:0;
+ const activeScene=sceneAt(player.x);
  screen.clearRect(0,0,W,H);screen.save();screen.translate(0,-lift);
  for(const scene of scenes){
   if(!loadedScenes.has(scene.id))continue;
   if((world==='room'||mode==='hatch')&&scene.start>=MOSAIC_START)continue;
   if(world==='nevermind'&&scene.id==='room')continue;
+  if(activeScene.separateEntry&&scene.start<activeScene.start)continue;
+  if(scene.separateEntry&&scene.start>activeScene.start)continue;
   if(camera+W<scene.start-80||camera>scene.end+80)continue;
   const layer=sceneLayer(scene.id),g=layer.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,H);
   if(scene.id==='room'){ctx=g;try{drawRoom()}finally{ctx=screen}}
   else scene.render.draw(g,images,camera-scene.start,time,{x:player.x-scene.start,y:player.y,w:player.w,h:player.h,vx:player.vx,face:player.face});
-  if(scene.start>0&&!(world==='nevermind'&&scene.id==='nevermind')){const mask=g.createLinearGradient(scene.start-camera-80,0,scene.start-camera+80,0);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
+  if(scene.start>0&&!scene.separateEntry&&!(world==='nevermind'&&scene.id==='nevermind')){const mask=g.createLinearGradient(scene.start-camera-80,0,scene.start-camera+80,0);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
   screen.drawImage(layer,0,0,W,H);
   if(lift)screen.drawImage(layer,0,layer.height-2,layer.width,2,0,H,W,lift);
  }
@@ -1161,8 +1167,8 @@ $('#settings-btn').onclick=$('#help-btn').onclick=()=>{
  $('.touch-instruction').textContent=chapter==='lockers'
   ? 'Swipe left or right to switch lanes. Swipe up or tap Jump to clear a case.'
   : activeFrame(chapter)
-   ? 'Drag your finger to move. Push the joystick to the edge to sprint. Tap Act when a prompt appears.'
-   : 'Drag your finger to move left or right. Push the joystick to the edge to sprint. Swipe up to jump. Tap Act when needed.';
+   ? 'Drag your finger to move. Push the joystick to the edge to sprint. Tap the scene when an action appears.'
+   : 'Drag to move. Push the joystick to the edge to sprint. Swipe up to jump. Tap the scene when an action appears.';
  if(mode!=='paused')pause();
  resumeAfterHelp=previousMode!=='paused'&&mode==='paused';
  helpDialog.showModal();
@@ -1210,7 +1216,12 @@ const assetInfo=[
  ['hero-bride-idle8','Bride','Beyond · idle'],['beyond-procession','Procession','Beyond · forest']
 ];
 const movePad=touchDeck.querySelector('[data-move-pad]');
-const roomStick=window.VanishingGesture.stick([canvas,movePad],movePad,()=>touchLayout.matches&&mode==='playing',true,()=>{jumpBuffer=.14});
+const roomStick=window.VanishingGesture.stick([canvas,movePad],movePad,
+ ()=>touchLayout.matches&&mode==='playing'&&!pendingScene,{
+  horizontal:true,
+  jump:()=>{jumpBuffer=.14},
+  tap:()=>{if(nearbyAction())interact()}
+ });
 for(const button of touchDeck.querySelectorAll('[data-key]')){
  const key=button.dataset.key;
  const press=()=>{
@@ -1237,4 +1248,6 @@ withGameScene('room',()=>{
  $('#continue-btn').hidden=!savedChapter;
  requestAnimationFrame(loop);document.body.dataset.ready='true';
 });
+
+
 
