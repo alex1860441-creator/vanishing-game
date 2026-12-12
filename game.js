@@ -90,13 +90,13 @@ function enterLockers(){
 function exitLockers(){
  if(mode!=='lockers')return;
  mode='lockers-exit';mosaicCurtain.classList.remove('clear');
- lockersExitTimer=setTimeout(()=>{
+ lockersExitTimer=setTimeout(()=>withGameScene('clock',()=>{
   resetLockers();lockersCompleted=true;
   player.x=CLOCK_START+25;player.y=310-HERO_H;player.vx=player.vy=0;player.grounded=true;player.face=1;
   camera=CLOCK_START;mode='playing';syncWorld();canvas.focus();
   requestAnimationFrame(()=>requestAnimationFrame(()=>mosaicCurtain.classList.add('clear')));
   setTimeout(()=>{if(mode==='playing')mosaicCurtain.hidden=true},700);
- },600);
+ }),600);
 }
 function resetMosaic3D(){
  if(mosaicExitTimer!==null){clearTimeout(mosaicExitTimer);mosaicExitTimer=null}
@@ -124,18 +124,18 @@ function enterWalking3D(){
 function exitWalking3D(){
  if(mode!=='walking3d')return;
  mode='walking3d-exit';mosaicCurtain.classList.remove('clear');
- walkingExitTimer=setTimeout(()=>{
+ walkingExitTimer=setTimeout(()=>withGameScene('classroom',()=>{
   walkingExitTimer=null;resetWalking3D();walkingCompleted=true;
   player.x=CLASSROOM_START+34;player.y=310-HERO_H;player.vx=player.vy=0;player.grounded=true;player.face=1;
   camera=CLASSROOM_START;mode='playing';syncWorld();saveChapter('classroom');canvas.focus();
   requestAnimationFrame(()=>requestAnimationFrame(()=>mosaicCurtain.classList.add('clear')));
   setTimeout(()=>{if(mode==='playing')mosaicCurtain.hidden=true},700);
- },600);
+ }),600);
 }
 function exitMosaic3D(){
  if(mode!=='mosaic3d')return;
  mode='mosaic3d-exit';mosaicCurtain.classList.remove('clear');
- mosaicExitTimer=setTimeout(()=>{
+ mosaicExitTimer=setTimeout(()=>withGameScene('nevermind',()=>{
   mosaicExitTimer=null;mosaicFrame.hidden=true;mosaicFrame.removeAttribute('src');
   document.body.classList.remove('mosaic-active');
   player.x=NEVERMIND_START+110;player.y=-130;player.vx=0;player.vy=100;nevermindArrival=true;
@@ -143,12 +143,13 @@ function exitMosaic3D(){
   mode='playing';syncWorld();canvas.focus();
   requestAnimationFrame(()=>requestAnimationFrame(()=>mosaicCurtain.classList.add('clear')));
   setTimeout(()=>{if(mode==='playing')mosaicCurtain.hidden=true},700);
- },600);
+ }),600);
 }
 window.addEventListener('message',event=>{
  if(event.source!==mosaicFrame.contentWindow||!event.data||typeof event.data!=='object')return;
  if(event.data.type==='vanishing-mosaic-ready'&&mode==='mosaic3d'){
   mosaicCurtain.classList.add('clear');mosaicFrame.focus();
+  loadGameScene('nevermind','low');
  }
  if(event.data.type==='vanishing-mosaic-complete'){
   if(mode==='paused'&&pauseReturn==='mosaic3d')pause();
@@ -160,6 +161,7 @@ window.addEventListener('message',event=>{
  if(event.source!==walkingFrame.contentWindow||!event.data||typeof event.data!=='object')return;
  if(event.data.type==='vanishing-walking-ready'&&mode==='walking3d'){
   mosaicCurtain.classList.add('clear');walkingFrame.focus();
+  loadGameScene('classroom','low');
  }
  if(event.data.type==='vanishing-walking-complete'){
   if(mode==='paused'&&pauseReturn==='walking3d')pause();
@@ -174,6 +176,7 @@ window.addEventListener('message',event=>{
  if(event.source!==lockersFrame.contentWindow||!event.data||typeof event.data!=='object')return;
  if(event.data.type==='vanishing-lockers-ready'&&mode==='lockers'){
   mosaicCurtain.classList.add('clear');lockersFrame.focus();
+  loadGameScene('clock','low');
  }
  if(event.data.type==='vanishing-lockers-complete'){
   if(mode==='paused'&&pauseReturn==='lockers')pause();
@@ -228,42 +231,105 @@ const npcs=[
  {x:2460,kind:'npc-standing-3',launchedAt:-1},
  {x:3000,kind:'npc-standing-4',launchedAt:-1}
 ];
-const layeredAssets=['painting','painting-before','door-doll-closeup','mosaic-heart-whole','mosaic-heart-broken','mosaic-girl','mosaic-boy','mosaic-rabbit-a','mosaic-rabbit-b','mosaic-lightning-clean','mosaic-blank-window','hero-clock-run24','hero-clock-jump8',
- 'cake-table','red-outfit','class-uniform','winter-dress','cave-dress','painted-staircase-v2','doll-profile-walk','mirror-creature','hero-clock-walk24',
- ...Array.from({length:5},(_,i)=>`painting-figure-${i+1}`),
- 'hero-red-sheet','hero-white-sheet','hero-class-sheet','hero-winter-sheet','hero-cave-sheet','hero-stairs-sheet',
- ...['red','white','class','winter','cave','mosaic'].flatMap(n=>[`hero-${n}-idle-sheet`,`hero-${n}-jump-sheet`,`hero-${n}-run24`]),
- ...['red','class','winter','cave'].map(n=>`hero-${n}-walk24`),
- ...['red','white','class','winter','cave'].map(n=>`hero-${n}-idle8`),
- 'hero-class-idle8-hd',
- 'hero-cave-lighter-walk24','hero-cave-lighter-idle8','hero-cave-lighter-run24',
- 'hero-winter-lighter-walk24','hero-winter-lighter-run24',
- 'hero-mosaic-sheet','hero-mosaic-walk24',
- 'hero-white-walk24',...['idle8','walk24','run24','jump8'].map(s=>`hero-bride-${s}`),...BlueBeyond.assets,...BlueSuperstition.assets,
- ...BlueNevermind.assets,...BlueWinter.assets,...BlueUnderYourSpell.assets,
- ...['trunk','books','furniture'].flatMap((name)=>Array.from({length:{trunk:8,books:5,furniture:5}[name]},(_,i)=>`room-${name}-${i+1}`).filter(id=>id!=='room-furniture-1'&&id!=='room-trunk-3'&&id!=='room-trunk-4')),...BlueClassroom.assets];
-function load(name,src){return new Promise(resolve=>{const i=new Image();i.onload=()=>{images[name]=i;resolve(true)};i.onerror=()=>resolve(false);i.src=src})}
-const roomAssets=['girl','trunk','worn-books','key','labyrinth-door','floor','staircase','stair-landing','birthday-banner',...['red','violet','black','blue'].map(color=>`balloon-${color}`),'birthday-cake','queen-card','lighter-frames','door-rug','toy-mountain','room-trunk-front','room-trunk-7-open','stair-left-legs',...Array.from({length:4},(_,i)=>`npc-standing-${i+1}`),'carved-chair','rescue-doll','cake-knife','hero-red-cut8','painted-sconce','painted-stair-panel'];
+const poseAssets=(outfit,variants)=>variants.map(variant=>`hero-${outfit}-${variant}`);
+const regularPoses=['sheet','idle-sheet','jump-sheet','run24','walk24','idle8'];
+const brideAssets=poseAssets('bride',['idle8','walk24','run24','jump8']);
+const roomAssets=[
+ 'labyrinth-door','key','floor','birthday-banner',...['red','violet','black','blue'].map(color=>`balloon-${color}`),
+ 'birthday-cake','queen-card','door-rug','toy-mountain','room-trunk-front','room-trunk-7','room-trunk-7-open',
+ 'stair-left-legs',...npcs.map(guest=>guest.kind),'carved-chair','rescue-doll','doll-profile-walk','cake-knife',
+ 'hero-red-cut8','painted-sconce','painted-stair-panel','painted-staircase-v2','hero-stairs-sheet','door-doll-closeup',
+ 'painting','painting-before','cake-table',...Array.from({length:5},(_,i)=>`painting-figure-${i+1}`),
+ ...poseAssets('red',regularPoses),...poseAssets('white',regularPoses),'hero-red-overhead6','room-tossed-toy',
+ ...roomBookLocations.map(book=>book.id),...platforms.filter(platform=>platform.a==='books').map(platform=>platform.render),
+ 'wallpaper'
+];
 const paintedRoomProps={
  'labyrinth-door':'painted-door','cake-table':'painted-table',
  'carved-chair':'painted-chair-front','worn-books':'painted-books','trunk':'painted-trunk',
- 'winter-dress':'winter-dress-motion','class-slatted-window':'class-slatted-window-v2'
- ,'key':'painted-key'
+ 'winter-dress':'winter-dress-motion','class-slatted-window':'class-slatted-window-v2','key':'painted-key'
 };
-layeredAssets.push('hero-red-overhead6','room-tossed-toy','winter-heart-exchange6','winter-heart-flee','winter-heart-flee4',
- 'hero-winter-hand-lighter12');
 const imageName=id=>paintedRoomProps[id]||id;
-const ready=Promise.all([
- ...[...roomAssets,...layeredAssets].map(n=>load(n,`assets/${imageName(n)}.png?v=56`)),
- load('beyond-forest-day','assets/beyond-forest-day.jpg?v=34'),
- load('beyond-forest-evening','assets/beyond-forest-evening.jpg?v=34'),
- load('winter-panorama','assets/winter-panorama.jpg'),
- load('cave-panorama','assets/cave-panorama.jpg'),
- load('clock-footage-sheet','assets/clock-footage-sheet.jpg'),
- load('wallpaper','assets/wall-reference.jpg'),
- load('mosaic-tile-atlas','assets/mosaic-tile-atlas.png?v=4'),
- ...[0,1,2,3].map(i=>load('mosaic-'+i,`assets/mosaic-source-${i}.jpg`))
-]);
+const sceneAssets={
+ room:roomAssets,
+ mosaic:['mosaic-heart-whole','mosaic-heart-broken','mosaic-girl','mosaic-boy','mosaic-rabbit-a','mosaic-rabbit-b',
+  'mosaic-lightning-clean','mosaic-blank-window','mosaic-tile-atlas','mosaic-0','mosaic-1','mosaic-2','mosaic-3',
+  ...poseAssets('mosaic',regularPoses.filter(p=>p!=='idle8'))],
+ nevermind:[...BlueNevermind.assets,...poseAssets('mosaic',regularPoses.filter(p=>p!=='idle8'))],
+ classroom:[...BlueClassroom.assets,...poseAssets('class',regularPoses),'hero-class-idle8-hd'],
+ clock:['clock-footage-sheet',...poseAssets('clock',['walk24','run24','jump8'])],
+ winter:[...BlueWinter.assets,...poseAssets('winter',regularPoses),'winter-panorama','mirror-creature','key','lighter-frames',
+  'hero-winter-hand-lighter12','hero-winter-lighter-walk24','hero-winter-lighter-run24',
+  'winter-heart-exchange6','winter-heart-flee','winter-heart-flee4'],
+ cave:['cave-panorama',...poseAssets('cave',regularPoses),'lighter-frames',
+  'hero-cave-lighter-walk24','hero-cave-lighter-idle8','hero-cave-lighter-run24'],
+ beyond:[...BlueBeyond.assets,...brideAssets,'beyond-forest-day','beyond-forest-evening'],
+ superstition:[...BlueSuperstition.assets,...brideAssets],
+ 'under-your-spell':[...BlueUnderYourSpell.assets,...brideAssets],
+};
+const jpgAssets={wallpaper:'wall-reference.jpg',
+ ...Object.fromEntries(['beyond-forest-day','beyond-forest-evening','winter-panorama','cave-panorama','clock-footage-sheet']
+  .map(name=>[name,`${name}.jpg`])),
+ ...Object.fromEntries([0,1,2,3].map(i=>[`mosaic-${i}`,`mosaic-source-${i}.jpg`]))};
+const versionedAsset=(file)=>`assets/${globalThis.VanishingAssetPaths?.[file]||file}?v=202612`;
+const sceneLoads=new Map(),loadedScenes=new Set(),assetLoads=new Map();
+function loadGameAsset(name,priority){
+ if(!assetLoads.has(name)){
+  assetLoads.set(name,new Promise(resolve=>{
+   const image=new Image();
+   if('fetchPriority' in image)image.fetchPriority=priority;
+   image.onload=()=>{images[name]=image;resolve(true)};
+   image.onerror=()=>{assetLoads.delete(name);resolve(false)};
+   image.src=versionedAsset(jpgAssets[name]||`${imageName(name)}.png`);
+  }));
+ }
+ return assetLoads.get(name);
+}
+function loadGameScene(id,priority='auto'){
+ if(!sceneLoads.has(id)){
+  const files=[...new Set(sceneAssets[id])];
+  sceneLoads.set(id,Promise.all(files.map(name=>loadGameAsset(name,priority))).then(results=>{
+   if(!results.every(Boolean))return false;
+   if(id==='mosaic')BlueMosaic.prepare(images);
+   loadedScenes.add(id);
+   return true;
+  }));
+ }
+ return sceneLoads.get(id);
+}
+const loadScreen=$('#asset-loading'),loadMessage=$('#asset-loading-message'),loadRetry=$('#asset-loading-retry');
+let pendingScene=null;
+function withGameScene(id,finish){
+ if(!id||loadedScenes.has(id)){finish();return}
+ const request={id,finish};
+ pendingScene=request;held.clear();jumpBuffer=0;
+ document.body.classList.add('assets-loading');
+ async function attempt(retry=false){
+  loadScreen.hidden=mode==='intro'&&!gameReady;loadRetry.hidden=true;
+  loadMessage.textContent='Loading the scene…';
+  if(retry)sceneLoads.delete(id);
+  const ok=await loadGameScene(id);
+  if(pendingScene!==request)return;
+  if(!ok){
+   loadScreen.hidden=false;
+   loadMessage.textContent='Some game images could not load.';
+   loadRetry.hidden=false;loadRetry.focus();
+   return;
+  }
+  pendingScene=null;loadScreen.hidden=true;
+  document.body.classList.remove('assets-loading');
+  finish();
+ }
+ loadRetry.onclick=()=>attempt(true);
+ attempt();
+}
+function preloadNextScene(){
+ if(world==='room'||world==='nevermind')return;
+ const current=sceneAt(player.x);
+ if(current.end-player.x>1400)return;
+ const next=scenes[scenes.indexOf(current)+1];
+ if(next&&!sceneLoads.has(next.id))loadGameScene(next.id,'low');
+}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function sprite(name,x,y,w,h){const a=images[name];if(a)ctx.drawImage(a,Math.round(x),Math.round(y),w||a.width,h||a.height)}
 function tone(f,d=.1,type='sine',volume=.05){if(!sound)return;audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,audio.currentTime);g.gain.setValueAtTime(volume,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
@@ -275,14 +341,17 @@ new ResizeObserver(([{contentRect}])=>{
  viewHeight=contentRect.height;
  updateSceneFraming();
 }).observe($('#viewport'));
-function updateSceneFraming(){
- if(!touchLayout.matches||!viewWidth||!viewHeight)return;
- const visibleWidth=Math.min(W,H*viewWidth/viewHeight);
- const crop=W-visibleWidth;
- if(crop<1)return;
+function mobileSceneCrop(){
+ if(!touchLayout.matches||!viewWidth||!viewHeight)return null;
+ const width=Math.min(W,H*viewWidth/viewHeight),height=Math.min(H,W*viewHeight/viewWidth);
  const x=player.x+player.w/2-camera;
- const focus=(x-visibleWidth/2)/crop;
- canvas.style.setProperty('--scene-focus',`${(100*Math.max(0,Math.min(1,focus))).toFixed(1)}%`);
+ return {x:Math.max(0,Math.min(W-width,x-width/2)),y:(H-height)/2,width,height};
+}
+function updateSceneFraming(){
+ const crop=mobileSceneCrop();
+ if(crop&&W-crop.width>=1){
+  canvas.style.setProperty('--scene-focus',`${(100*crop.x/(W-crop.width)).toFixed(2)}%`);
+ }
 }
 function chairObjective(){
  const jump=touchLayout.matches?'tap Jump':'press Space';
@@ -331,7 +400,7 @@ function nearbyAction(){
  return '';
 }
 function updateTouchDeck(){
- const visible=touchLayout.matches&&['playing','toy-clear','rescue','winter-reach'].includes(mode);
+ const visible=!pendingScene&&touchLayout.matches&&['playing','toy-clear','rescue','winter-reach'].includes(mode);
  touchDeck.hidden=!visible;
  if(mode!=='playing')roomStick.reset();
  if(!visible)return;
@@ -349,6 +418,7 @@ function start(){
  beginDream();
 }
 function beginDream(){
+ pendingScene=null;loadScreen.hidden=true;document.body.classList.remove('assets-loading');
  usingTeleport=false;
  resetMosaic3D();
  resetWalking3D();walkingCompleted=false;resetLockers();lockersCompleted=false;
@@ -369,6 +439,7 @@ function activeFrame(state=mode){
  return null;
 }
 function pause(){
+ if(pendingScene)return;
  if(mode==='paused'){
   mode=pauseReturn;$('#pause').hidden=true;$('#pause-btn').textContent='Ⅱ';
   const frame=activeFrame();
@@ -411,7 +482,7 @@ function interact(){if(mode!=='playing')return;
 }
 function burst(x,y){for(let i=0;i<20;i++)particles.push({x,y,vx:(Math.random()-.5)*70,vy:-Math.random()*75,life:.5+Math.random()*.6})}
 function step(dt){
- if(mode==='paused')return;
+ if(mode==='paused'||pendingScene)return;
  time+=dt;scissorVision=Math.max(0,scissorVision-dt);
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show')}flash=Math.max(0,flash-dt);
  if(mode==='toy-clear'){
@@ -476,7 +547,13 @@ function step(dt){
   player.x=mosaicGate-player.w;player.vx=0;
   if(BlueMosaic.rabbitBump(time)){toast('The tiles closed. Return to the pale floor mark.');tone(115,.18,'triangle',.025)}
  }
- syncWorld();player.vy=Math.min(500,player.vy+GRAVITY*dt);player.y+=player.vy*dt;player.grounded=false;
+ const nextWorld=sceneAt(player.x).id;
+ if(nextWorld!==world&&!loadedScenes.has(nextWorld)&&!(nextWorld==='classroom'&&!walkingCompleted)){
+  player.x=previousX;player.vx=0;
+  withGameScene(nextWorld,()=>{});
+  return;
+ }
+ syncWorld();preloadNextScene();player.vy=Math.min(500,player.vy+GRAVITY*dt);player.y+=player.vy*dt;player.grounded=false;
  if(mode==='playing'&&world==='classroom'&&!lockersCompleted&&player.x>=LOCKERS_START){enterLockers();return}
  const solids=platforms.concat(stairPlatforms,BlueMosaic.platforms.map(p=>({...p,x:p.x+MOSAIC_START})),[{x:0,y:310,w:TOTAL_LENGTH,h:50}]);
  for(const p of solids){if(player.x+player.w>p.x+1&&player.x<p.x+p.w-1&&player.vy>=0&&previousY+player.h<=p.y+2&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.grounded=true}}
@@ -707,6 +784,7 @@ function draw(){
  updateSceneFraming();
  const screen=ctx;screen.clearRect(0,0,W,H);
  for(const scene of scenes){
+  if(!loadedScenes.has(scene.id))continue;
   if((world==='room'||mode==='hatch')&&scene.start>=MOSAIC_START)continue;
   if(world==='mosaic'&&scene.id==='room')continue;
   if(world==='nevermind'&&(scene.id==='room'||scene.id==='mosaic'))continue;
@@ -767,9 +845,13 @@ function drawScissorVision(){
  const image=images[`painting-figure-${index+1}`];if(!image)return;
  const local=(elapsed% .25)/.25,opacity=.65+.35*Math.sin(Math.PI*local);
  ctx.save();ctx.fillStyle=`rgba(204,183,220,${.52*opacity})`;ctx.fillRect(0,0,W,H);
- const rabbit=index===4,scale=rabbit?Math.min(W*.82/image.width,H*.85/image.height):H*1.04/image.height;
+ const crop=mobileSceneCrop()||{x:0,y:0,width:W,height:H};
+ const rabbit=index===4;
+ const scale=touchLayout.matches||rabbit
+  ?Math.min(crop.width*.86/image.width,crop.height*(rabbit?.85:.90)/image.height)
+  :H*1.04/image.height;
  const width=image.width*scale,height=image.height*scale;
- ctx.globalAlpha=opacity;ctx.drawImage(image,(W-width)/2,(H-height)/2,width,height);
+ ctx.globalAlpha=opacity;ctx.drawImage(image,crop.x+(crop.width-width)/2,crop.y+(crop.height-height)/2,width,height);
  ctx.restore();
 }
 function drawDoor(){
@@ -1004,7 +1086,7 @@ function drawRoom(){
 function loop(stamp){
  const dt=Math.min(.05,(stamp-last)/1000||0);last=stamp;
  updateTouchDeck();
- if(activeFrame()||['mosaic3d-exit','walking3d-exit','lockers-exit','paused'].includes(mode)){
+ if(pendingScene||activeFrame()||['mosaic3d-exit','walking3d-exit','lockers-exit','paused'].includes(mode)){
   acc=0;requestAnimationFrame(loop);return;
  }
  acc+=dt;while(acc>=1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(loop);
@@ -1017,6 +1099,9 @@ const teleportTargets=[
 ];
 function enterChapter(id,test=false){
  if(!gameReady||(id!=='room'&&!Object.hasOwn(chapterStarts,id)))return;
+ withGameScene(['mosaic3d','walking3d','lockers'].includes(id)?null:id,()=>jumpToChapter(id,test));
+}
+function jumpToChapter(id,test){
  beginDream();
  usingTeleport=test;
  if(id==='room')return;
@@ -1046,7 +1131,7 @@ for(const [id,label]of teleportTargets){
 $('#teleport-btn').onclick=()=>teleportDialog.showModal();
 $('#close-teleport').onclick=()=>teleportDialog.close();
 document.addEventListener('keydown',e=>{
- if($('#asset-dialog').open||teleportDialog.open||helpDialog.open)return;
+ if(pendingScene||$('#asset-dialog').open||teleportDialog.open||helpDialog.open)return;
  if(e.code==='Escape'&&!e.repeat){pause();return}
  if(e.code==='Enter'&&!e.repeat&&(mode==='intro'||mode==='won')&&!e.target.closest?.('button,a')){
   if(mode==='intro'&&savedChapter)continueDream();else start();
@@ -1109,7 +1194,7 @@ let resumeAfterAssets=false;
 $('#assets-btn').onclick=()=>{
  const grid=$('#asset-grid');
  if(!grid.hasChildNodes())grid.innerHTML=assetInfo.map(([id,name,caption])=>
-  `<div class="asset-card"><img src="assets/${imageName(id)}.png?v=56" alt="${name}"><span>${name}</span><small>${caption}</small>${id==='girl-idle'?'<a class="hero-link" href="hero.html" target="_blank">View larger</a>':''}</div>`
+  `<div class="asset-card"><img src="${versionedAsset(`${imageName(id)}.png`)}" alt="${name}"><span>${name}</span><small>${caption}</small>${id==='girl-idle'?'<a class="hero-link" href="hero.html" target="_blank">View larger</a>':''}</div>`
  ).join('');
  resumeAfterAssets=mode!=='paused';
  if(resumeAfterAssets)pause();
@@ -1160,8 +1245,7 @@ for(const button of touchDeck.querySelectorAll('[data-key]')){
 }
 // Read-only state is useful for accessibility tools and local verification.
 window.blueState=()=>({mode,world,length:sceneLength(),routeLength:TOTAL_LENGTH,origins:{mosaic:MOSAIC_START,nevermind:NEVERMIND_START,walk:CLASSROOM_START,lockers:LOCKERS_START,classroom:CLASSROOM_START,clock:CLOCK_START,winter:WINTER_START,cave:CAVE_START,beyond:BEYOND_START,superstition:SUPERSTITION_START,'under-your-spell':SPELL_START},outfit:sceneAt(player.x).outfit||(!rescue.done?'red-outfit':'blue'),doorOpen,npcHeight:128,continuousFloor:true,player:{...player},camera,keys:keys.map(k=>({...k})),checkpoint,rescue:{...rescue},npcCount:npcs.length,animation:{phase:heroMotion.phase,blend:heroMotion.blend,run:heroMotion.run,stairs:!!heroMotion.stairs},assetsLoaded:Object.keys(images)});
-ready.then(()=>{
- BlueMosaic.prepare(images);
+withGameScene('room',()=>{
  gameReady=true;
  $('#start-btn').disabled=false;
  $('#start-btn').firstChild.textContent=savedChapter?'New dream ':'Enter the dream ';
