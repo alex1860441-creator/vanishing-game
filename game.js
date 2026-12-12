@@ -13,7 +13,7 @@ const images={},held=new Set(),particles=[];
 const heroMotion=BlueHeroMotion.create();
 let rescue=BlueRescue.create(),world='room',doorOpen=false,doorOpenedAt=-1;
 let toysCleared=0,toyThrowAt=-1,toysThrown=[],winterSceneAt=-1,chairHintShown=false;
-const MOSAIC_START=LENGTH,NEVERMIND_START=MOSAIC_START+BlueMosaic.length;
+const MOSAIC_START=LENGTH,NEVERMIND_START=MOSAIC_START;
 const CLASSROOM_START=NEVERMIND_START+BlueNevermind.length,CLOCK_START=CLASSROOM_START+BlueClassroom.length;
 const LOCKERS_START=CLASSROOM_START+1475;
 const WINTER_START=CLOCK_START+BlueClock.length,CAVE_START=WINTER_START+BlueWinter.length;
@@ -21,7 +21,6 @@ const BEYOND_START=CAVE_START+BlueCave.length,SUPERSTITION_START=BEYOND_START+Bl
 const SPELL_START=SUPERSTITION_START+BlueSuperstition.length,TOTAL_LENGTH=SPELL_START+BlueUnderYourSpell.length;
 const scenes=[
  {id:'room',start:0,end:MOSAIC_START},
- {id:'mosaic',start:MOSAIC_START,end:NEVERMIND_START,render:BlueMosaic,outfit:'mosaic-outfit'},
  {id:'nevermind',start:NEVERMIND_START,end:CLASSROOM_START,render:BlueNevermind,outfit:'nevermind'},
  {id:'classroom',start:CLASSROOM_START,end:CLOCK_START,render:BlueClassroom,outfit:'class-uniform'},
  {id:'clock',start:CLOCK_START,end:WINTER_START,render:BlueClock,outfit:'clock-red-dress'},
@@ -252,9 +251,6 @@ const paintedRoomProps={
 const imageName=id=>paintedRoomProps[id]||id;
 const sceneAssets={
  room:roomAssets,
- mosaic:['mosaic-heart-whole','mosaic-heart-broken','mosaic-girl','mosaic-boy','mosaic-rabbit-a','mosaic-rabbit-b',
-  'mosaic-lightning-clean','mosaic-blank-window','mosaic-tile-atlas','mosaic-0','mosaic-1','mosaic-2','mosaic-3',
-  ...poseAssets('mosaic',regularPoses.filter(p=>p!=='idle8'))],
  nevermind:[...BlueNevermind.assets,...poseAssets('mosaic',regularPoses.filter(p=>p!=='idle8'))],
  classroom:[...BlueClassroom.assets,...poseAssets('class',regularPoses),'hero-class-idle8-hd'],
  clock:['clock-footage-sheet',...poseAssets('clock',['walk24','run24','jump8'])],
@@ -269,8 +265,8 @@ const sceneAssets={
 };
 const jpgAssets={wallpaper:'wall-reference.jpg',
  ...Object.fromEntries(['beyond-forest-day','beyond-forest-evening','winter-panorama','cave-panorama','clock-footage-sheet']
-  .map(name=>[name,`${name}.jpg`])),
- ...Object.fromEntries([0,1,2,3].map(i=>[`mosaic-${i}`,`mosaic-source-${i}.jpg`]))};
+  .map(name=>[name,`${name}.jpg`]))};
+const svgAssets=new Set(['superstition-cover-silhouettes',...Array.from({length:5},(_,i)=>`painting-figure-${i+1}`)]);
 const versionedAsset=(file)=>`assets/${globalThis.VanishingAssetPaths?.[file]||file}?v=202612`;
 const sceneLoads=new Map(),loadedScenes=new Set(),assetLoads=new Map();
 function loadGameAsset(name,priority){
@@ -280,7 +276,7 @@ function loadGameAsset(name,priority){
    if('fetchPriority' in image)image.fetchPriority=priority;
    image.onload=()=>{images[name]=image;resolve(true)};
    image.onerror=()=>{assetLoads.delete(name);resolve(false)};
-   image.src=versionedAsset(jpgAssets[name]||`${imageName(name)}.png`);
+   image.src=versionedAsset(jpgAssets[name]||`${imageName(name)}.${svgAssets.has(name)?'svg':'png'}`);
   }));
  }
  return assetLoads.get(name);
@@ -290,7 +286,6 @@ function loadGameScene(id,priority='auto'){
   const files=[...new Set(sceneAssets[id])];
   sceneLoads.set(id,Promise.all(files.map(name=>loadGameAsset(name,priority))).then(results=>{
    if(!results.every(Boolean))return false;
-   if(id==='mosaic')BlueMosaic.prepare(images);
    loadedScenes.add(id);
    return true;
   }));
@@ -424,7 +419,6 @@ function beginDream(){
  resetWalking3D();walkingCompleted=false;resetLockers();lockersCompleted=false;
  nevermindArrival=false;
  keys.forEach(k=>{k.got=false;k.active=false;k.spawnAt=-1;k.y=265});npcs.forEach(n=>n.launchedAt=-1);checkpoint=210;world='room';doorOpen=false;doorOpenedAt=-1;rescue=BlueRescue.create();Object.assign(heroMotion,BlueHeroMotion.create());
- BlueMosaic.resetRabbit();
  BlueSuperstition.reset();BlueClassroom.reset();
  scissorVision=0;hatchTime=0;hatchX=0;lighterCollected=false;lighterCollectedAt=-1;lighterOutAt=-1;coyote=0;
  toysCleared=0;toyThrowAt=-1;toysThrown=[];winterSceneAt=-1;chairHintShown=false;BlueWinter.reset();
@@ -542,11 +536,6 @@ function step(dt){
   player.x=CAVE_START-player.w-8;player.vx=0;
   if(toastTimer<=0)toast('The cave is dark. Find the lighter in a mirror.');
  }
- const mosaicGate=MOSAIC_START+BlueMosaic.rabbitGateX;
- if(previousX+player.w<=mosaicGate&&player.x+player.w>mosaicGate&&!BlueMosaic.rabbitPassable()){
-  player.x=mosaicGate-player.w;player.vx=0;
-  if(BlueMosaic.rabbitBump(time)){toast('The tiles closed. Return to the pale floor mark.');tone(115,.18,'triangle',.025)}
- }
  const nextWorld=sceneAt(player.x).id;
  if(nextWorld!==world&&!loadedScenes.has(nextWorld)&&!(nextWorld==='classroom'&&!walkingCompleted)){
   player.x=previousX;player.vx=0;
@@ -555,7 +544,7 @@ function step(dt){
  }
  syncWorld();preloadNextScene();player.vy=Math.min(500,player.vy+GRAVITY*dt);player.y+=player.vy*dt;player.grounded=false;
  if(mode==='playing'&&world==='classroom'&&!lockersCompleted&&player.x>=LOCKERS_START){enterLockers();return}
- const solids=platforms.concat(stairPlatforms,BlueMosaic.platforms.map(p=>({...p,x:p.x+MOSAIC_START})),[{x:0,y:310,w:TOTAL_LENGTH,h:50}]);
+ const solids=platforms.concat(stairPlatforms,[{x:0,y:310,w:TOTAL_LENGTH,h:50}]);
  for(const p of solids){if(player.x+player.w>p.x+1&&player.x<p.x+p.w-1&&player.vy>=0&&previousY+player.h<=p.y+2&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.grounded=true}}
  if(player.grounded&&!wasGrounded)heroMotion.landUntil=time+.13;
  if(player.y>430){respawn();return}
@@ -564,12 +553,7 @@ function step(dt){
   mode='winter-reach';player.x=WINTER_START+BlueWinter.exchangeX-player.w/2;player.vx=player.vy=0;player.face=1;
   held.clear();toast('The pendant fits the heart-shaped lock.');return;
  }
- if(world==='mosaic'){
-  const event=BlueMosaic.rabbitStep(player.x-MOSAIC_START,player.vx,player.grounded,dt);
-  if(event==='hint')toast('Stand still on the pale floor mark to part the rabbit tiles.');
-  if(event==='opened'){toast('The tiles part. Cross before they close.');tone(440,.34,'sine',.03)}
-  if(event==='cleared')toast('The rabbit remembers your path.');
- }
+
  if(world==='room'&&rescue.done&&!touchLayout.matches&&!chairHintShown&&toastTimer<=0&&
     npcs.some(n=>n.launchedAt<0&&Math.abs(player.x+player.w/2-n.x)<110)){
   chairHintShown=true;toast(chairObjective());
@@ -782,23 +766,24 @@ const sceneBuffers=new Map();
 function sceneLayer(id){if(!sceneBuffers.has(id)){const c=document.createElement('canvas');c.width=1280;c.height=720;sceneBuffers.set(id,c)}return sceneBuffers.get(id)}
 function draw(){
  updateSceneFraming();
- const screen=ctx;screen.clearRect(0,0,W,H);
+ const screen=ctx,lift=touchLayout.matches?16:0;
+ screen.clearRect(0,0,W,H);screen.save();screen.translate(0,-lift);
  for(const scene of scenes){
   if(!loadedScenes.has(scene.id))continue;
   if((world==='room'||mode==='hatch')&&scene.start>=MOSAIC_START)continue;
-  if(world==='mosaic'&&scene.id==='room')continue;
-  if(world==='nevermind'&&(scene.id==='room'||scene.id==='mosaic'))continue;
+  if(world==='nevermind'&&scene.id==='room')continue;
   if(camera+W<scene.start-80||camera>scene.end+80)continue;
   const layer=sceneLayer(scene.id),g=layer.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,H);
   if(scene.id==='room'){ctx=g;try{drawRoom()}finally{ctx=screen}}
   else scene.render.draw(g,images,camera-scene.start,time,{x:player.x-scene.start,y:player.y,w:player.w,h:player.h,vx:player.vx,face:player.face});
-  if(scene.start>0&&!(world==='mosaic'&&scene.id==='mosaic')&&!(world==='nevermind'&&scene.id==='nevermind')){const mask=g.createLinearGradient(scene.start-camera-80,0,scene.start-camera+80,0);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
+  if(scene.start>0&&!(world==='nevermind'&&scene.id==='nevermind')){const mask=g.createLinearGradient(scene.start-camera-80,0,scene.start-camera+80,0);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
   screen.drawImage(layer,0,0,W,H);
+  if(lift)screen.drawImage(layer,0,layer.height-2,layer.width,2,0,H,W,lift);
  }
  drawLighter(false);drawPlayer();drawLighter(true);
  if(mode==='rescue')BlueRescue.drawCut(ctx,rescue,player,camera,images);if(mode==='hatch')drawHatchFront();if(mode==='intro'||mode==='arrival')drawStairRail();
  if(world==='room')drawLeftStairLegs();
- drawScissorVision();
+ screen.restore();drawScissorVision();
  if(mode==='hatch'&&hatchTime>1.55)rect(0,0,W,H,`rgba(2,3,10,${Math.min(1,(hatchTime-1.55)/.6)})`);
  if(flash>0)rect(0,0,W,H,`rgba(170,195,225,${flash})`);
 }
@@ -1113,7 +1098,7 @@ function jumpToChapter(id,test){
  lockersCompleted=chapterOrder.indexOf(id)>=chapterOrder.indexOf('clock');
  player.x=startX+(id==='winter'?30:110);player.y=310-HERO_H;player.vx=player.vy=0;
  player.grounded=true;player.face=1;camera=startX;mode='playing';
- if(id==='mosaic3d'){world='mosaic';enterMosaic3D()}
+ if(id==='mosaic3d'){world='mosaic3d';enterMosaic3D()}
  else if(id==='walking3d'){world='classroom';enterWalking3D()}
  else if(id==='lockers'){world='classroom';enterLockers()}
  else{world='teleport';syncWorld();canvas.focus()}
@@ -1177,7 +1162,7 @@ $('#settings-btn').onclick=$('#help-btn').onclick=()=>{
   ? 'Swipe left or right to switch lanes. Swipe up or tap Jump to clear a case.'
   : activeFrame(chapter)
    ? 'Drag your finger to move. Push the joystick to the edge to sprint. Tap Act when a prompt appears.'
-   : 'Drag your finger to move left or right. Push the joystick to the edge to sprint. Use Jump and Act when needed.';
+   : 'Drag your finger to move left or right. Push the joystick to the edge to sprint. Swipe up to jump. Tap Act when needed.';
  if(mode!=='paused')pause();
  resumeAfterHelp=previousMode!=='paused'&&mode==='paused';
  helpDialog.showModal();
@@ -1225,7 +1210,7 @@ const assetInfo=[
  ['hero-bride-idle8','Bride','Beyond · idle'],['beyond-procession','Procession','Beyond · forest']
 ];
 const movePad=touchDeck.querySelector('[data-move-pad]');
-const roomStick=window.VanishingGesture.stick([canvas,movePad],movePad,()=>touchLayout.matches&&mode==='playing',true);
+const roomStick=window.VanishingGesture.stick([canvas,movePad],movePad,()=>touchLayout.matches&&mode==='playing',true,()=>{jumpBuffer=.14});
 for(const button of touchDeck.querySelectorAll('[data-key]')){
  const key=button.dataset.key;
  const press=()=>{

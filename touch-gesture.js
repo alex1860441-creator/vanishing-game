@@ -18,7 +18,7 @@
         anchor = {id: event.pointerId, x: point.x, y: point.y};
         surface = area;
         area.setPointerCapture(event.pointerId);
-        start?.();
+        start?.(area);
         change(event.clientX-anchor.x, event.clientY-anchor.y);
       });
       area.addEventListener('pointermove', event => {
@@ -39,16 +39,26 @@
     return reset;
   }
 
-  function stick(surfaces, pad, enabled, horizontal = false) {
+  function stick(surfaces, pad, enabled, horizontal = false, jump) {
     const axis = {x: 0, y: 0, sprinting: false};
     const knob = pad.firstElementChild;
     const deadZone = 6;
     const rim = 34;
-    const reset = bind(surfaces, {enabled, origin(area) {
+    let canJump = false;
+    function detectJump(dx, dy) {
+      if (canJump && dy<-24 && -dy>Math.abs(dx)*1.5) {
+        canJump = false;
+        jump();
+      }
+    }
+    const reset = bind(surfaces, {enabled, start(area) {
+      canJump = Boolean(jump) && area!==pad;
+    }, end: detectJump, origin(area) {
       if (area !== pad) return;
       const bounds = pad.getBoundingClientRect();
       return {x: bounds.left+bounds.width/2, y: bounds.top+bounds.height/2};
     }, change(dx, dy) {
+      detectJump(dx, dy);
       const y = horizontal ? 0 : dy;
       const length = Math.hypot(dx, y);
       const power = Math.max(0, Math.min(1, (length-deadZone)/(rim-deadZone)));
