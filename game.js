@@ -98,7 +98,7 @@ function enterLockers(){
  mode='lockers';held.clear();player.vx=0;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  lockersFrame.hidden=false;document.body.classList.add('lockers-active');
- lockersFrame.src='locker-runner/index.html?embedded=1&v=6';
+ lockersFrame.src='locker-runner/index.html?embedded=1&v=7';
 }
 function exitLockers(){
  if(mode!=='lockers')return;
@@ -132,7 +132,7 @@ function enterWalking3D(){
  mode='walking3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  walkingFrame.hidden=false;document.body.classList.add('walking-active');
- walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=6';
+ walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=7';
 }
 function exitWalking3D(){
  if(mode!=='walking3d')return;
@@ -454,7 +454,7 @@ function beginDream(){
  resetMosaic3D();
  resetWalking3D();walkingCompleted=false;resetLockers();lockersCompleted=false;
  keys.forEach(k=>{k.got=false;k.active=false;k.spawnAt=-1;k.y=265});npcs.forEach(n=>n.launchedAt=-1);checkpoint=210;world='room';doorOpen=false;doorOpenedAt=-1;rescue=BlueRescue.create();Object.assign(heroMotion,BlueHeroMotion.create());
- BlueSuperstition.reset();BlueClassroom.reset();
+ BlueSuperstition.reset();BlueClassroom.reset();BlueNevermind.reset();
  scissorVision=0;hatchTime=0;hatchX=0;lighterCollected=false;lighterCollectedAt=-1;lighterOutAt=-1;coyote=0;
  toysCleared=0;toyThrowAt=-1;toysThrown=[];winterSceneAt=-1;chairHintShown=false;BlueWinter.reset();
  shadows[0].x=2400;shadows[0].v=25;
@@ -584,6 +584,8 @@ function step(dt){
  const solids=platforms.concat(stairPlatforms,[{x:0,y:310,w:TOTAL_LENGTH,h:50}]);
  for(const p of solids){if(player.x+player.w>p.x+1&&player.x<p.x+p.w-1&&player.vy>=0&&previousY+player.h<=p.y+2&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.grounded=true}}
  if(player.grounded&&!wasGrounded)heroMotion.landUntil=time+.13;
+ if(world==='nevermind'&&(wasGrounded||player.grounded))
+  BlueNevermind.stepOff(previousX-NEVERMIND_START,player.x-NEVERMIND_START,time);
  if(player.y>430){respawn();return}
  if(world==='winter'&&winterSceneAt<0&&player.grounded&&Math.abs(player.x+player.w/2-WINTER_START-BlueWinter.exchangeX)<28){
   winterSceneAt=time;BlueWinter.beginExchange(time);
