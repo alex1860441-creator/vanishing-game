@@ -87,7 +87,7 @@ function syncClockPlayback(){
   type:'vanishing-clock-pause',paused:clockBackdrop.hidden||mode==='paused'||document.hidden
  },'*');
 }
-let mosaicExitTimer=null,nevermindArrival=false,walkingCompleted=false,walkingExitTimer=null;
+let mosaicExitTimer=null,walkingCompleted=false,walkingExitTimer=null;
 let lockersCompleted=false,lockersExitTimer=null;
 function resetLockers(){
  if(lockersExitTimer!==null){clearTimeout(lockersExitTimer);lockersExitTimer=null}
@@ -98,7 +98,7 @@ function enterLockers(){
  mode='lockers';held.clear();player.vx=0;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  lockersFrame.hidden=false;document.body.classList.add('lockers-active');
- lockersFrame.src='locker-runner/index.html?embedded=1&v=3';
+ lockersFrame.src='locker-runner/index.html?embedded=1&v=4';
 }
 function exitLockers(){
  if(mode!=='lockers')return;
@@ -121,7 +121,7 @@ function enterMosaic3D(){
  mode='mosaic3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  mosaicFrame.hidden=false;document.body.classList.add('mosaic-active');
- mosaicFrame.src='mosaic-3d/index.html?embedded=1&v=3';
+ mosaicFrame.src='mosaic-3d/index.html?embedded=1&v=4';
 }
 function resetWalking3D(){
  if(walkingExitTimer!==null){clearTimeout(walkingExitTimer);walkingExitTimer=null}
@@ -132,7 +132,7 @@ function enterWalking3D(){
  mode='walking3d';held.clear();player.vx=0;$('#hud').hidden=true;$('.chapter').hidden=true;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  walkingFrame.hidden=false;document.body.classList.add('walking-active');
- walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=5';
+ walkingFrame.src='walking-strangers-3d/index.html?embedded=1&v=6';
 }
 function exitWalking3D(){
  if(mode!=='walking3d')return;
@@ -151,7 +151,7 @@ function exitMosaic3D(){
  mosaicExitTimer=setTimeout(()=>withGameScene('nevermind',()=>{
   mosaicExitTimer=null;mosaicFrame.hidden=true;mosaicFrame.removeAttribute('src');
   document.body.classList.remove('mosaic-active');
-  player.x=NEVERMIND_START+110;player.y=-130;player.vx=0;player.vy=100;nevermindArrival=true;
+  player.x=NEVERMIND_START+110;player.y=-130;player.vx=0;player.vy=100;
   player.grounded=false;player.face=1;camera=NEVERMIND_START;
   mode='playing';syncWorld();canvas.focus();
   requestAnimationFrame(()=>requestAnimationFrame(()=>mosaicCurtain.classList.add('clear')));
@@ -397,7 +397,7 @@ function currentObjective(){
   mosaic3d:'Follow the compass and awaken the four icons in order. Then climb the steps to the rabbit.',
   walking3d:'Collect four rabbits to open the house. Stop near a rising shadow to read its clue.',
   lockers:'Switch lanes to collect ten black apples. Jump over cases and chairs. Follow the silver marks to the exit.',
-  nevermind:'Walk through all five panels of light.',
+  nevermind:'Walk through the four panels of light.',
   classroom:'Approach the seated girl and help her up, then follow the corridor.',
   clock:'Follow the passage toward the winter woods.',
   winter:lighterCollected?'Follow the woods to the cave.':'Find a tall mirror and look inside to take the lighter.',
@@ -453,7 +453,6 @@ function beginDream(){
  usingTeleport=false;
  resetMosaic3D();
  resetWalking3D();walkingCompleted=false;resetLockers();lockersCompleted=false;
- nevermindArrival=false;
  keys.forEach(k=>{k.got=false;k.active=false;k.spawnAt=-1;k.y=265});npcs.forEach(n=>n.launchedAt=-1);checkpoint=210;world='room';doorOpen=false;doorOpenedAt=-1;rescue=BlueRescue.create();Object.assign(heroMotion,BlueHeroMotion.create());
  BlueSuperstition.reset();BlueClassroom.reset();
  scissorVision=0;hatchTime=0;hatchX=0;lighterCollected=false;lighterCollectedAt=-1;lighterOutAt=-1;coyote=0;
@@ -682,8 +681,7 @@ function drawHero(x,y,frame,face=1){
    ctx.drawImage(sheet,index*160,0,160,112,-80,0,160,112);ctx.restore();return}
  }
  if(sceneAt(player.x).id==='nevermind'){
-  const currentMember=BlueNevermind.memberAt(player.x-NEVERMIND_START);
-  const member=currentMember<0&&nevermindArrival?4:currentMember;
+  const member=BlueNevermind.memberAt(player.x-NEVERMIND_START);
   const figure=images[`nevermind-member-${member+1}`];
   if(figure){ctx.save();ctx.translate(Math.round(x+HERO_W/2),Math.round(y+HERO_H));ctx.scale(face,1);
    const walk=images[`nevermind-member-${member+1}-walk24`];
@@ -756,8 +754,7 @@ const portalShadows=new Map();
 function drawPortalShadow(){
  const local=player.x-NEVERMIND_START,center=BlueNevermind.centers.find(x=>Math.abs(local-x)<74);
  if(center===undefined)return;
- const currentMember=BlueNevermind.memberAt(local);
- const member=currentMember<0&&nevermindArrival?4:currentMember;
+ const member=BlueNevermind.memberAt(local);
  const walking=mode==='playing'&&player.grounded&&Math.abs(player.vx)>8;
  const frame=walking?Math.floor((((heroMotion.phase/(Math.PI*2))%1+1)%1)*24)%24:0;
  const id=`${member<0?'mosaic':`member-${member+1}`}-${walking?'walk':'idle'}-${frame}`;

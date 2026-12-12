@@ -1,13 +1,13 @@
 'use strict';
-// Black void from Nevermind: five white portals, five band identities.
+// The keyboardist arrives from the mosaic, followed by four transformations.
 globalThis.BlueNevermind=(()=>{
- const length=2020,centers=[320,650,980,1310,1640];
+ const length=1530,centers=[270,575,880,1185];
  const assets=Array.from({length:5},(_,i)=>[`nevermind-member-${i+1}`,`nevermind-member-${i+1}-walk24`]).flat();
  function inPortal(x){return centers.some(center=>Math.abs(x-center)<74)}
  function memberAt(x){
   const passed=centers.filter(center=>x>=center+74).length;
   // Transform only on exiting a white column; its interior hides the player.
-  return passed===0?-1:Math.min(4,passed-1);
+  return passed===0?4:passed-1;
  }
  function draw(c,images,camera,time,hero){
   const w=640,h=360;
