@@ -98,7 +98,7 @@ function enterLockers(){
  mode='lockers';held.clear();player.vx=0;
  mosaicCurtain.hidden=false;mosaicCurtain.classList.remove('clear');
  lockersFrame.hidden=false;document.body.classList.add('lockers-active');
- lockersFrame.src='locker-runner/index.html?embedded=1&v=4';
+ lockersFrame.src='locker-runner/index.html?embedded=1&v=5';
 }
 function exitLockers(){
  if(mode!=='lockers')return;
