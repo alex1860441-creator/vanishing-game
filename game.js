@@ -74,6 +74,21 @@ function syncWorld(){
 let mode='intro',time=0,last=0,acc=0,camera=0,jumpBuffer=0,coyote=0,toastTimer=0,sound=false,audio=null,checkpoint=210,flash=0,scissorVision=0,arrivalTime=0,hatchTime=0,hatchX=0,pauseReturn='playing',lighterCollected=false,lighterCollectedAt=-1,lighterOutAt=-1;
 const mosaicFrame=$('#mosaic3d-frame'),mosaicCurtain=$('#mosaic-transition');
 const walkingFrame=$('#walking3d-frame'),lockersFrame=$('#lockers-frame');
+const clockBackdrop=$('#clock-backdrop');
+let clockBackdropReady=false;
+let clockClip='';
+window.addEventListener('message',event=>{
+ if(event.source!==clockBackdrop.contentWindow||event.data?.type!=='vanishing-clock-ready')return;
+ clockBackdropReady=true;
+ clockClip='';
+ syncClockPlayback();
+});
+function syncClockPlayback(){
+ if(!clockBackdropReady)return;
+ clockBackdrop.contentWindow.postMessage({
+  type:'vanishing-clock-pause',paused:clockBackdrop.hidden||mode==='paused'||document.hidden
+ },'*');
+}
 let mosaicExitTimer=null,nevermindArrival=false,walkingCompleted=false,walkingExitTimer=null;
 let lockersCompleted=false,lockersExitTimer=null;
 function resetLockers(){
@@ -254,7 +269,7 @@ const sceneAssets={
  room:roomAssets,
  nevermind:[...BlueNevermind.assets,...poseAssets('mosaic',regularPoses.filter(p=>p!=='idle8'))],
  classroom:[...BlueClassroom.assets,...poseAssets('class',regularPoses),'hero-class-idle8-hd'],
- clock:['clock-footage-sheet',...poseAssets('clock',['walk24','run24','jump8'])],
+ clock:poseAssets('clock',['walk24','run24','jump8']),
  winter:[...BlueWinter.assets,...poseAssets('winter',regularPoses),'winter-panorama','mirror-creature','key','lighter-frames',
   'hero-winter-hand-lighter12','hero-winter-lighter-walk24','hero-winter-lighter-run24',
   'winter-heart-exchange6','winter-heart-flee','winter-heart-flee4'],
@@ -265,7 +280,7 @@ const sceneAssets={
  'under-your-spell':[...BlueUnderYourSpell.assets,...brideAssets],
 };
 const jpgAssets={wallpaper:'wall-reference.jpg',
- ...Object.fromEntries(['beyond-forest-day','beyond-forest-evening','winter-panorama','cave-panorama','clock-footage-sheet']
+ ...Object.fromEntries(['beyond-forest-day','beyond-forest-evening','winter-panorama','cave-panorama']
   .map(name=>[name,`${name}.jpg`]))};
 const svgAssets=new Set(['superstition-cover-silhouettes',...Array.from({length:5},(_,i)=>`painting-figure-${i+1}`)]);
 const versionedAsset=(file)=>`assets/${globalThis.VanishingAssetPaths?.[file]||file}?v=202612`;
@@ -283,6 +298,7 @@ function loadGameAsset(name,priority){
  return assetLoads.get(name);
 }
 function loadGameScene(id,priority='auto'){
+ if(id==='clock'&&!clockBackdrop.hasAttribute('src'))clockBackdrop.src=versionedAsset('clock-spiral.svg');
  if(!sceneLoads.has(id)){
   const files=[...new Set(sceneAssets[id])];
   sceneLoads.set(id,Promise.all(files.map(name=>loadGameAsset(name,priority))).then(results=>{
@@ -348,6 +364,31 @@ function updateSceneFraming(){
  if(crop&&W-crop.width>=1){
   canvas.style.setProperty('--scene-focus',`${(100*crop.x/(W-crop.width)).toFixed(2)}%`);
  }
+}
+function showClockBackdrop(lift){
+ const visible=clockBackdropReady&&viewWidth>0&&viewHeight>0&&
+  (world==='clock'||world==='winter'&&camera<=WINTER_START+80);
+ if(clockBackdrop.hidden===visible){
+  clockBackdrop.hidden=!visible;
+  syncClockPlayback();
+ }
+ if(!visible)return false;
+ const scale=touchLayout.matches?Math.max(viewWidth/W,viewHeight/H):Math.min(viewWidth/W,viewHeight/H);
+ const width=W*scale,height=H*scale;
+ const left=(viewWidth-width)/2;
+ const top=(viewHeight-height)/2-lift*scale;
+ const style=clockBackdrop.style;
+ for(const [key,value] of Object.entries({width,height,left,top})){
+  const px=`${value.toFixed(2)}px`;
+  if(style[key]!==px)style[key]=px;
+ }
+ const frame=[-left,-top,viewWidth-left,viewHeight-top].map(Math.round);
+ const clip=frame.join(',');
+ if(clip!==clockClip){
+  clockClip=clip;
+  clockBackdrop.contentWindow.postMessage({type:'vanishing-clock-frame',frame},'*');
+ }
+ return true;
 }
 function chairObjective(){
  const jump=touchLayout.matches?'tap Jump':'press Space';
@@ -416,6 +457,7 @@ function start(){
 function beginDream(){
  pendingScene=null;loadScreen.hidden=true;document.body.classList.remove('assets-loading');
  document.body.dataset.scene='room';
+ clockBackdrop.hidden=true;syncClockPlayback();
  usingTeleport=false;
  resetMosaic3D();
  resetWalking3D();walkingCompleted=false;resetLockers();lockersCompleted=false;
@@ -438,6 +480,7 @@ function pause(){
  if(pendingScene)return;
  if(mode==='paused'){
   mode=pauseReturn;$('#pause').hidden=true;$('#pause-btn').textContent='Ⅱ';
+  syncClockPlayback();
   const frame=activeFrame();
   if(frame){
    frame.contentWindow.postMessage({type:'vanishing-pause-state',paused:false},'*');
@@ -449,6 +492,7 @@ function pause(){
  if(!['playing','arrival','rescue','toy-clear','winter-reach'].includes(mode)&&!frame)return;
  if(frame&&!mosaicCurtain.classList.contains('clear'))return;
  pauseReturn=mode;mode='paused';held.clear();jumpBuffer=0;acc=0;
+ syncClockPlayback();
  if(frame)frame.contentWindow.postMessage({type:'vanishing-pause-state',paused:true},'*');
  $('#pause').hidden=false;$('#pause-btn').textContent='▶';$('#resume-btn').focus();
 }
@@ -770,6 +814,7 @@ function sceneLayer(id){if(!sceneBuffers.has(id)){const c=document.createElement
 function draw(){
  updateSceneFraming();
  const screen=ctx,lift=touchLayout.matches?16:0;
+ const vectorClock=showClockBackdrop(lift);
  const activeScene=sceneAt(player.x);
  screen.clearRect(0,0,W,H);screen.save();screen.translate(0,-lift);
  for(const scene of scenes){
@@ -781,6 +826,7 @@ function draw(){
   if(camera+W<scene.start-80||camera>scene.end+80)continue;
   const layer=sceneLayer(scene.id),g=layer.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,H);
   if(scene.id==='room'){ctx=g;try{drawRoom()}finally{ctx=screen}}
+  else if(scene.id==='clock'&&vectorClock)BlueClock.drawFloor(g);
   else scene.render.draw(g,images,camera-scene.start,time,{x:player.x-scene.start,y:player.y,w:player.w,h:player.h,vx:player.vx,face:player.face});
   if(scene.start>0&&!scene.separateEntry&&!(world==='nevermind'&&scene.id==='nevermind')){const mask=g.createLinearGradient(scene.start-camera-80,0,scene.start-camera+80,0);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
   screen.drawImage(layer,0,0,W,H);

@@ -48,16 +48,6 @@ globalThis.BlueClock=(()=>{
   c.fillStyle='#0a1926';c.beginPath();c.arc(0,0,Math.max(1.2,r*.015),0,Math.PI*2);c.fill();c.restore();
  }
  function draw(c,images,camera,time){
-  const footage=images['clock-footage-sheet'];
-  if(footage){
-   const phase=Math.floor(time*8)%46,frame=phase<24?phase:46-phase;
-   c.drawImage(footage,(frame%6)*640,Math.floor(frame/6)*360,640,360,0,0,640,360);
-   const floor=c.createLinearGradient(0,309,0,360);
-   floor.addColorStop(0,'#1a2832');floor.addColorStop(1,'#0b121c');
-   c.fillStyle=floor;c.fillRect(0,310,640,50);
-   c.fillStyle='#a1adbb99';c.fillRect(0,309,640,1);
-   return;
-  }
   const base=c.createLinearGradient(0,0,0,360);
   base.addColorStop(0,'#8295a5');base.addColorStop(.38,'#d5e2ea');
   base.addColorStop(.75,'#b7cbd8');base.addColorStop(1,'#405769');
@@ -102,10 +92,12 @@ globalThis.BlueClock=(()=>{
   const fog=c.createLinearGradient(0,232,0,330);
   fog.addColorStop(0,'#12212c00');fog.addColorStop(1,'#0a111acc');
   c.fillStyle=fog;c.fillRect(0,232,640,98);
-  // A front-facing stage edge replaces the rectangular floor grid.
+  drawFloor(c);
+ }
+ function drawFloor(c){
   const floor=c.createLinearGradient(0,309,0,360);
   floor.addColorStop(0,'#212d36');floor.addColorStop(.24,'#16232e');floor.addColorStop(1,'#0b121c');
   c.fillStyle=floor;c.fillRect(0,310,640,50);c.fillStyle='#a1adbb99';c.fillRect(0,309,640,1);
  }
- return{length,draw,face};
+ return{length,draw,drawFloor,face};
 })();
